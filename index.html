@@ -228,6 +228,16 @@ to { opacity: 1; transform: translateY(0); }
 </label>
 </div>
 </div>
+<!-- 4. 即時訂單明細與總金額預覽 -->
+<div id="orderSummaryCard" class="p-3.5 bg-white rounded-xl border-2 border-[#62502D]/30 shadow-xs space-y-2.5">
+<div class="flex items-center justify-between pb-2 border-b border-stone-200">
+<span class="text-xs font-bold text-[#62502D] flex items-center gap-1.5"><span>📋</span><span>即時訂單明細預覽</span></span>
+<span id="summaryTotalPrice" class="text-sm font-extrabold text-[#62502D]">總計 $0</span>
+</div>
+<div id="summaryPickup" class="text-[11px] text-stone-600 bg-stone-50 px-2.5 py-1.5 rounded-lg border border-stone-200"></div>
+<div id="summaryCakes" class="space-y-2 text-xs text-stone-800"></div>
+<div id="summaryAddons" class="text-[11px] text-stone-700 pt-1.5 border-t border-stone-100"></div>
+</div>
 <p id="step3Error" class="hidden text-xs text-red-600 font-bold text-center bg-red-50 p-2 rounded-lg border border-red-200"></p>
 <!-- 上一步 / 送出按鈕 -->
 <div class="grid grid-cols-3 gap-2 pt-1">
@@ -639,6 +649,15 @@ card.innerHTML = `
 <span class="text-xs font-bold text-[#62502D]">${item.priceText}</span>
 </div>
 ${badgeHtml ? `<div class="pt-0.5">${badgeHtml}</div>` : ''}
+<div id="qty-box-${item.id}" class="hidden pt-1.5 mt-1 border-t border-stone-200 flex items-center justify-between gap-1" onclick="event.stopPropagation()">
+<span class="text-[11px] font-semibold text-stone-700">數量</span>
+<div class="flex items-center gap-1">
+<button type="button" onclick="changeCakeQty('${item.id}', -1)" class="w-6 h-6 rounded-md bg-stone-200 hover:bg-stone-300 text-stone-800 font-bold text-xs flex items-center justify-center">－</button>
+<span id="qty-val-${item.id}" class="w-5 text-center text-xs font-bold text-[#62502D]">1</span>
+<button type="button" onclick="changeCakeQty('${item.id}', 1)" class="w-6 h-6 rounded-md bg-[#62502D] hover:bg-[#4e3f22] text-white font-bold text-xs flex items-center justify-center">＋</button>
+</div>
+<input type="hidden" id="qty-${item.id}" value="1" />
+</div>
 </div>
 `;
 photoGrid.appendChild(card);
@@ -646,21 +665,56 @@ photoGrid.appendChild(card);
 function updateCardStyle(id) {
 const cb = document.getElementById(`cb-${id}`);
 const card = document.getElementById(`card-${id}`);
+const qtyBox = document.getElementById(`qty-box-${id}`);
+const qtyInput = document.getElementById(`qty-${id}`);
+const qtyVal = document.getElementById(`qty-val-${id}`);
 if (cb.checked) {
 card.classList.remove("border-stone-200");
 card.classList.add("border-[#62502D]", "ring-2", "ring-[#62502D]/30", "bg-[#FAF8F5]");
+if (qtyBox) qtyBox.classList.remove("hidden");
 document.getElementById("step1Error").classList.add("hidden");
 } else {
 card.classList.add("border-stone-200");
 card.classList.remove("border-[#62502D]", "ring-2", "ring-[#62502D]/30", "bg-[#FAF8F5]");
+if (qtyBox) qtyBox.classList.add("hidden");
+if (qtyInput) qtyInput.value = "1";
+if (qtyVal) qtyVal.innerText = "1";
 }
+}
+function changeCakeQty(id, delta) {
+const qtyInput = document.getElementById(`qty-${id}`);
+const qtyVal = document.getElementById(`qty-val-${id}`);
+if (!qtyInput || !qtyVal) return;
+const current = Number(qtyInput.value) || 1;
+const next = Math.max(1, Math.min(10, current + delta));
+qtyInput.value = String(next);
+qtyVal.innerText = String(next);
+}
+function getCakeQty(id) {
+return Math.max(1, Math.min(10, Number(document.getElementById(`qty-${id}`)?.value) || 1));
 }
 function getSelectedPhotos() {
 return ACTIVE_CONFIG.cakePhotos.filter(item => document.getElementById(`cb-${item.id}`)?.checked);
 }
+function getSelectedCakeInstances() {
+const instances = [];
+getSelectedPhotos().forEach((cake) => {
+const qty = getCakeQty(cake.id);
+for (let i = 1; i <= qty; i++) {
+instances.push({
+...cake,
+instanceKey: `${cake.id}_${i}`,
+instanceIndex: i,
+instanceTotal: qty,
+displayTitle: qty > 1 ? `${cake.title}（第 ${i} 顆）` : cake.title
+});
+}
+});
+return instances;
+}
 // ==================== 4. 動態渲染第 2 頁各款式口味與客製化項目 ====================
 function renderCustomOptionsForSelected() {
-const selected = getSelectedPhotos();
+const selected = getSelectedCakeInstances();
 const container = document.getElementById("customOptionsContainer");
 const savedSelections = {};
 container.querySelectorAll('input[type="radio"]:checked').forEach((input) => {
@@ -670,6 +724,7 @@ const isChecked = (name, val, idx) =>
 (savedSelections[name] !== undefined ? val === savedSelections[name] : idx === 0) ? "checked" : "";
 container.innerHTML = "";
 selected.forEach((cake) => {
+const key = cake.instanceKey;
 const card = document.createElement("div");
 card.className = "p-3.5 bg-stone-50 rounded-xl border border-stone-200 space-y-3";
 const cfg = cake.customConfig || {};
@@ -677,9 +732,9 @@ const flavors = cake.flavorOptions || [];
 let html = `
 <div class="flex items-center justify-between pb-2 border-b border-stone-200">
 <div class="flex items-center gap-2">
-<img src="${cake.file}" alt="${cake.title}" class="w-9 h-9 rounded-lg object-cover border border-stone-300 shadow-2xs" />
+<img src="${cake.file}" alt="${cake.displayTitle}" class="w-9 h-9 rounded-lg object-cover border border-stone-300 shadow-2xs" />
 <div>
-<div class="text-xs font-bold text-[#62502D]">${cake.title}</div>
+<div class="text-xs font-bold text-[#62502D]">${cake.displayTitle}</div>
 <div class="text-[10px] text-stone-500">${cake.spec} · <span class="font-bold text-stone-700">${cake.priceText}</span></div>
 </div>
 </div>
@@ -697,7 +752,7 @@ html += `
 <div class="space-y-1.5 pt-0.5">
 ${flavors.map((flv, fIdx) => `
 <label class="flex items-start gap-2 p-2 rounded-lg border border-stone-200 hover:border-[#62502D] bg-stone-50 cursor-pointer transition text-xs font-medium">
-<input type="radio" name="custom_flavor_${cake.id}" value="${flv}" ${isChecked(`custom_flavor_${cake.id}`, flv, fIdx)} class="mt-0.5 accent-[#62502D]" />
+<input type="radio" name="custom_flavor_${key}" value="${flv}" ${isChecked(`custom_flavor_${key}`, flv, fIdx)} class="mt-0.5 accent-[#62502D]" />
 <span class="text-stone-800 leading-snug">${flv}</span>
 </label>
 `).join('')}
@@ -721,7 +776,7 @@ html += `
 <div class="grid grid-cols-5 gap-1.5 text-xs">
 ${cfg.ribbonColors.map((color, idx) => `
 <label class="flex items-center justify-center p-1.5 rounded-lg border border-stone-300 bg-white cursor-pointer hover:border-[#62502D] text-center font-medium">
-<input type="radio" name="custom_ribbon_${cake.id}" value="${color}" ${isChecked(`custom_ribbon_${cake.id}`, color, idx)} class="sr-only peer" />
+<input type="radio" name="custom_ribbon_${key}" value="${color}" ${isChecked(`custom_ribbon_${key}`, color, idx)} class="sr-only peer" />
 <span class="w-full text-center py-0.5 rounded peer-checked:bg-[#62502D] peer-checked:text-white transition text-[11px]">${color.replace(/（.*）/, '')}</span>
 </label>
 `).join('')}
@@ -737,7 +792,7 @@ html += `
 <div class="grid grid-cols-4 gap-1.5 text-xs">
 ${cfg.colorSelectOptions.map((color, idx) => `
 <label class="flex items-center justify-center p-1.5 rounded-lg border border-stone-300 bg-white cursor-pointer hover:border-[#62502D] text-center font-medium">
-<input type="radio" name="custom_colorSelect_${cake.id}" value="${color}" ${isChecked(`custom_colorSelect_${cake.id}`, color, idx)} class="sr-only peer" />
+<input type="radio" name="custom_colorSelect_${key}" value="${color}" ${isChecked(`custom_colorSelect_${key}`, color, idx)} class="sr-only peer" />
 <span class="w-full text-center py-0.5 rounded peer-checked:bg-[#62502D] peer-checked:text-white transition text-[11px]">${color}</span>
 </label>
 `).join('')}
@@ -753,7 +808,7 @@ html += `
 <div class="grid grid-cols-2 gap-2 text-xs">
 ${cfg.textChoices.map((text, idx) => `
 <label class="flex items-center p-2 rounded-lg border border-stone-300 bg-white cursor-pointer hover:border-[#62502D] font-medium gap-2">
-<input type="radio" name="custom_text_${cake.id}" value="${text}" ${isChecked(`custom_text_${cake.id}`, text, idx)} class="accent-[#62502D]" />
+<input type="radio" name="custom_text_${key}" value="${text}" ${isChecked(`custom_text_${key}`, text, idx)} class="accent-[#62502D]" />
 <span class="text-xs text-stone-800">${text}</span>
 </label>
 `).join('')}
@@ -769,7 +824,7 @@ html += `
 <div class="grid grid-cols-2 gap-2 text-xs">
 ${cfg.cardChoices.map((cardText, idx) => `
 <label class="flex items-center p-2 rounded-lg border border-stone-300 bg-white cursor-pointer hover:border-[#62502D] font-medium gap-2">
-<input type="radio" name="custom_card_${cake.id}" value="${cardText}" ${isChecked(`custom_card_${cake.id}`, cardText, idx)} class="accent-[#62502D]" />
+<input type="radio" name="custom_card_${key}" value="${cardText}" ${isChecked(`custom_card_${key}`, cardText, idx)} class="accent-[#62502D]" />
 <span class="text-xs text-stone-800">${cardText}</span>
 </label>
 `).join('')}
@@ -785,7 +840,7 @@ html += `
 <div class="grid grid-cols-4 sm:grid-cols-7 gap-1.5 text-xs">
 ${cfg.textColors.map((color, idx) => `
 <label class="flex items-center justify-center p-1.5 rounded-lg border border-stone-300 bg-white cursor-pointer hover:border-[#62502D] text-center font-medium">
-<input type="radio" name="custom_textColor_${cake.id}" value="${color}" ${isChecked(`custom_textColor_${cake.id}`, color, idx)} class="sr-only peer" />
+<input type="radio" name="custom_textColor_${key}" value="${color}" ${isChecked(`custom_textColor_${key}`, color, idx)} class="sr-only peer" />
 <span class="w-full text-center py-0.5 rounded peer-checked:bg-[#62502D] peer-checked:text-white transition text-[11px]">${color}</span>
 </label>
 `).join('')}
@@ -801,7 +856,7 @@ html += `
 <div class="grid grid-cols-5 gap-1.5 text-xs">
 ${cfg.bowColors.map((color, idx) => `
 <label class="flex items-center justify-center p-1.5 rounded-lg border border-stone-300 bg-white cursor-pointer hover:border-[#62502D] text-center font-medium">
-<input type="radio" name="custom_bow_${cake.id}" value="${color}" ${isChecked(`custom_bow_${cake.id}`, color, idx)} class="sr-only peer" />
+<input type="radio" name="custom_bow_${key}" value="${color}" ${isChecked(`custom_bow_${key}`, color, idx)} class="sr-only peer" />
 <span class="w-full text-center py-0.5 rounded peer-checked:bg-[#62502D] peer-checked:text-white transition text-[11px]">${color.replace(/（.*）/, '')}</span>
 </label>
 `).join('')}
@@ -858,18 +913,25 @@ return;
 err.classList.add("hidden");
 // 渲染已勾選預覽
 const previewContainer = document.getElementById("selectedPreviewList");
-previewContainer.innerHTML = selected.map(item => `
+previewContainer.innerHTML = selected.map(item => {
+const qty = getCakeQty(item.id);
+const qtyBadge = qty > 1 ? ` <span class="text-[#62502D] font-extrabold">×${qty}</span>` : "";
+return `
 <div class="flex items-center gap-2 bg-white border border-stone-300 rounded-lg p-1.5 pr-2.5 shadow-xs">
 <img src="${item.file}" alt="${item.title}" class="w-10 h-10 object-cover rounded" />
 <div>
-<div class="text-xs font-bold text-stone-800">${item.title}</div>
+<div class="text-xs font-bold text-stone-800">${item.title}${qtyBadge}</div>
 <div class="text-[10px] text-stone-500">${item.spec} · <span class="font-bold text-[#62502D]">${item.priceText}</span></div>
 </div>
 </div>
-`).join("");
+`;
+}).join("");
 // 渲染各款式獨立口味與客製化選項（僅在進入步驟 2 或尚未渲染時更新，避免切換到步驟 3 時重置已選內容）
 if (stepNumber === 2 || document.getElementById("customOptionsContainer").children.length === 0) {
 renderCustomOptionsForSelected();
+}
+if (stepNumber === 3) {
+renderOrderSummary();
 }
 }
 document.querySelectorAll(".step-section").forEach(el => el.classList.remove("active"));
@@ -919,15 +981,18 @@ const noAddonCheckbox = document.getElementById("noAddonCheckbox");
 let candleQtyManual = false;
 candleQtyEl.addEventListener("change", function() {
 candleQtyManual = true;
+renderOrderSummary();
 });
 candleDetail.addEventListener("input", function() {
-if (candleQtyManual) return;
+if (!candleQtyManual) {
 const matches = this.value.match(/[0-9?？]/g);
 if (matches && matches.length > 0) {
 candleQtyEl.value = String(Math.min(10, matches.length));
 } else {
 candleQtyEl.value = "1";
 }
+}
+renderOrderSummary();
 });
 candleCheckbox.addEventListener("change", function() {
 if (this.checked) {
@@ -940,6 +1005,7 @@ candleDetail.value = "";
 candleQtyEl.value = "1";
 candleQtyManual = false;
 }
+renderOrderSummary();
 });
 noAddonCheckbox.addEventListener("change", function() {
 if (this.checked) {
@@ -949,10 +1015,12 @@ candleDetail.value = "";
 candleQtyEl.value = "1";
 candleQtyManual = false;
 }
+renderOrderSummary();
 });
 document.querySelectorAll(".addon-item").forEach(cb => {
 cb.addEventListener("change", function() {
 if (this.checked) noAddonCheckbox.checked = false;
+renderOrderSummary();
 });
 });
 let lastGeneratedMessage = "";
@@ -974,6 +1042,155 @@ return str.replace(/[\u{1F600}-\u{1F64F}\u{1F300}-\u{1F5FF}\u{1F680}-\u{1F6FF}\u
 .replace(/[🎂🔥🎉🛍️🕯️📅⚠️🔹🔺🚗✅🔍✨👉📋⬅️ℹ️👑🍫]/g, '')
 .trim();
 }
+function escapeHtml(str) {
+return String(str || "")
+.replace(/&/g, "&amp;")
+.replace(/</g, "&lt;")
+.replace(/>/g, "&gt;")
+.replace(/"/g, "&quot;");
+}
+
+function buildOrderSummaryData() {
+const selectedInstances = getSelectedCakeInstances();
+let totalPrice = 0;
+const cakeBlocks = [];
+const cakeItems = [];
+const priceBreakdownLines = [];
+
+selectedInstances.forEach((cake) => {
+  const key = cake.instanceKey;
+  const cfg = cake.customConfig || {};
+  const lines = [];
+  const customLines = [];
+
+  // 1. 款式標題（去掉「款式 X｜」前綴，多顆時保留第 X 顆標示）
+  let title = cleanTextWithoutEmoji(cake.displayTitle || cake.title || "");
+  title = title.replace(/^款式\s*\d+\s*[｜\|]\s*/, "").trim();
+  lines.push(title);
+
+  // 2. 客製選項
+  if (cfg.isFixed) {
+    if (cfg.fixedNote) {
+      const noteText = `款式說明：${cleanTextWithoutEmoji(cfg.fixedNote)}`;
+      lines.push(`- ${noteText}`);
+      customLines.push(noteText);
+    }
+  } else {
+    if (cfg.hasRibbon) {
+      const val = document.querySelector(`input[name="custom_ribbon_${key}"]:checked`)?.value || "依原樣";
+      const text = `絲帶顏色：${cleanTextWithoutEmoji(val)}`;
+      lines.push(`- ${text}`);
+      customLines.push(text);
+    }
+    if (cfg.hasBowColor) {
+      const val = document.querySelector(`input[name="custom_bow_${key}"]:checked`)?.value || "依原樣";
+      const text = `蝴蝶結顏色：${cleanTextWithoutEmoji(val)}`;
+      lines.push(`- ${text}`);
+      customLines.push(text);
+    }
+    if (cfg.hasColorSelect) {
+      const val = document.querySelector(`input[name="custom_colorSelect_${key}"]:checked`)?.value || "藍色";
+      const text = `款式顏色：${cleanTextWithoutEmoji(val)}`;
+      lines.push(`- ${text}`);
+      customLines.push(text);
+    }
+    if (cfg.hasTextColor) {
+      const val = document.querySelector(`input[name="custom_textColor_${key}"]:checked`)?.value || "依原樣";
+      const text = `題字顏色：${cleanTextWithoutEmoji(val)}`;
+      lines.push(`- ${text}`);
+      customLines.push(text);
+    }
+    if (cfg.hasTextChoice) {
+      const val = document.querySelector(`input[name="custom_text_${key}"]:checked`)?.value || "Happy Birthday";
+      const text = `題字內容：${cleanTextWithoutEmoji(val)}`;
+      lines.push(`- ${text}`);
+      customLines.push(text);
+    }
+    if (cfg.hasCardChoice) {
+      const val = document.querySelector(`input[name="custom_card_${key}"]:checked`)?.value || "Happy Birthday";
+      const text = `蛋糕上小卡片：${cleanTextWithoutEmoji(val)}`;
+      lines.push(`- ${text}`);
+      customLines.push(text);
+    }
+  }
+
+  // 3. 尺寸（移除括號說明，例如：4吋整模（雙層夾餡） -> 4吋整模）
+  let spec = cleanTextWithoutEmoji(cake.spec || "");
+  const specClean = spec.replace(/（[^）]*）|\([^\)]*\)/g, "").trim();
+  lines.push("");
+  lines.push(specClean);
+
+  // 4. 口味（移除「口味1：/口味2：」等前綴）
+  const chosenFlavor = document.querySelector(`input[name="custom_flavor_${key}"]:checked`)?.value || "";
+  const flavorClean = cleanTextWithoutEmoji(chosenFlavor).replace(/^口味\s*\d+\s*[：:]\s*/, "").trim();
+  lines.push(`口味：${flavorClean}`);
+
+  cakeBlocks.push(lines.join("\n"));
+
+  // 蛋糕金額計入明細清單
+  const cakePrice = Number(cake.price) || 0;
+  totalPrice += cakePrice;
+  const typePrefix = specClean.includes("漢堡盒") ? "漢堡盒" : "蛋糕";
+  priceBreakdownLines.push(`${typePrefix}$${cakePrice}`);
+
+  cakeItems.push({
+    title,
+    specClean,
+    flavorClean,
+    customLines,
+    price: cakePrice
+  });
+});
+
+// 加購項目整理
+let selectedAddons = Array.from(document.querySelectorAll('input[name="addons"]:checked')).map(el => cleanTextWithoutEmoji(el.value));
+if (candleCheckbox.checked) {
+  const candleQty = Math.max(1, Number(candleQtyEl.value) || 1);
+  const candleTotal = candleQty * 30;
+  const detailText = cleanTextWithoutEmoji(candleDetail.value.trim()) || "未填寫歲數";
+  selectedAddons = selectedAddons.map(item =>
+    item.includes("數字蠟燭")
+      ? `數字蠟燭 (${detailText}，${candleQty}支) $${candleTotal}`
+      : item
+  );
+}
+
+const addonDisplayList = [];
+selectedAddons.forEach(addon => {
+  if (!addon || addon === "無加購") return;
+  addonDisplayList.push(addon);
+
+  const m = addon.match(/\$(\d+)/);
+  if (m) {
+    totalPrice += Number(m[1]);
+  }
+  priceBreakdownLines.push(addon);
+});
+
+const addonsText = addonDisplayList.length > 0 ? addonDisplayList.join("、") : "無加購";
+return { totalPrice, cakeBlocks, cakeItems, priceBreakdownLines, addonsText };
+}
+
+function renderOrderSummary() {
+const data = buildOrderSummaryData();
+const dateVal = document.getElementById("date").value.trim() || "未選擇";
+const timeVal = document.getElementById("time").value.trim() || "未選擇";
+
+document.getElementById("summaryTotalPrice").innerText = `總計 $${data.totalPrice.toLocaleString("en-US")}`;
+document.getElementById("summaryPickup").innerHTML = `<strong>取貨時間：</strong>${escapeHtml(dateVal)} ${escapeHtml(timeVal)}`;
+document.getElementById("summaryCakes").innerHTML = data.cakeItems.map(item => `
+  <div class="p-2 bg-stone-50 rounded-lg border border-stone-200 space-y-0.5">
+    <div class="flex items-center justify-between gap-2 font-bold text-stone-800">
+      <span>${escapeHtml(item.title)}（${escapeHtml(item.specClean)}）</span>
+      <span class="text-[#62502D] shrink-0">$${item.price.toLocaleString("en-US")}</span>
+    </div>
+    <div class="text-[11px] text-[#62502D] font-semibold">口味：${escapeHtml(item.flavorClean)}</div>
+    ${item.customLines.map(c => `<div class="text-[11px] text-stone-600">・${escapeHtml(c)}</div>`).join("")}
+  </div>
+`).join("");
+document.getElementById("summaryAddons").innerHTML = `<strong>加購項目：</strong>${escapeHtml(data.addonsText)}`;
+}
+
 // ==================== 表單送出至 LINE ====================
 document.getElementById("cakeOrderForm").addEventListener("submit", function(e) {
 e.preventDefault();
@@ -1019,96 +1236,7 @@ goToStep(1);
 return;
 }
 // 組織各款式的客製項目明細與金額試算
-let totalPrice = 0;
-const cakeBlocks = [];
-const priceBreakdownLines = [];
-
-selectedList.forEach((cake) => {
-  const cfg = cake.customConfig || {};
-  const lines = [];
-
-  // 1. 款式標題（去掉「款式 X｜」前綴）
-  let title = cleanTextWithoutEmoji(cake.title || "");
-  title = title.replace(/^款式\s*\d+\s*[｜\|]\s*/, "").trim();
-  lines.push(title);
-
-  // 2. 客製選項
-  if (cfg.isFixed) {
-    if (cfg.fixedNote) {
-      lines.push(`- 款式說明：${cleanTextWithoutEmoji(cfg.fixedNote)}`);
-    }
-  } else {
-    if (cfg.hasRibbon) {
-      const val = document.querySelector(`input[name="custom_ribbon_${cake.id}"]:checked`)?.value || "依原樣";
-      lines.push(`- 絲帶顏色：${cleanTextWithoutEmoji(val)}`);
-    }
-    if (cfg.hasBowColor) {
-      const val = document.querySelector(`input[name="custom_bow_${cake.id}"]:checked`)?.value || "依原樣";
-      lines.push(`- 蝴蝶結顏色：${cleanTextWithoutEmoji(val)}`);
-    }
-    if (cfg.hasColorSelect) {
-      const val = document.querySelector(`input[name="custom_colorSelect_${cake.id}"]:checked`)?.value || "藍色";
-      lines.push(`- 款式顏色：${cleanTextWithoutEmoji(val)}`);
-    }
-    if (cfg.hasTextColor) {
-      const val = document.querySelector(`input[name="custom_textColor_${cake.id}"]:checked`)?.value || "依原樣";
-      lines.push(`- 題字顏色：${cleanTextWithoutEmoji(val)}`);
-    }
-    if (cfg.hasTextChoice) {
-      const val = document.querySelector(`input[name="custom_text_${cake.id}"]:checked`)?.value || "Happy Birthday";
-      lines.push(`- 題字內容：${cleanTextWithoutEmoji(val)}`);
-    }
-    if (cfg.hasCardChoice) {
-      const val = document.querySelector(`input[name="custom_card_${cake.id}"]:checked`)?.value || "Happy Birthday";
-      lines.push(`- 蛋糕上小卡片：${cleanTextWithoutEmoji(val)}`);
-    }
-  }
-
-  // 3. 尺寸（移除括號說明，例如：4吋整模（雙層夾餡） -> 4吋整模）
-  let spec = cleanTextWithoutEmoji(cake.spec || "");
-  const specClean = spec.replace(/（[^）]*）|\([^\)]*\)/g, "").trim();
-  lines.push("");
-  lines.push(specClean);
-
-  // 4. 口味（移除「口味1：/口味2：」等前綴）
-  const chosenFlavor = document.querySelector(`input[name="custom_flavor_${cake.id}"]:checked`)?.value || "";
-  const flavorClean = cleanTextWithoutEmoji(chosenFlavor).replace(/^口味\s*\d+\s*[：:]\s*/, "").trim();
-  lines.push(`口味：${flavorClean}`);
-
-  cakeBlocks.push(lines.join("\n"));
-
-  // 蛋糕金額計入明細清單
-  const cakePrice = Number(cake.price) || 0;
-  totalPrice += cakePrice;
-  const typePrefix = specClean.includes("漢堡盒") ? "漢堡盒" : "蛋糕";
-  priceBreakdownLines.push(`${typePrefix}$${cakePrice}`);
-});
-
-// 加購項目整理
-let selectedAddons = Array.from(document.querySelectorAll('input[name="addons"]:checked')).map(el => cleanTextWithoutEmoji(el.value));
-if (candleCheckbox.checked && candleDetail.value.trim() !== "") {
-  const candleQty = Math.max(1, Number(candleQtyEl.value) || 1);
-  const candleTotal = candleQty * 30;
-  selectedAddons = selectedAddons.map(item =>
-    item.includes("數字蠟燭")
-      ? `數字蠟燭 (${cleanTextWithoutEmoji(candleDetail.value.trim())}，${candleQty}支) $${candleTotal}`
-      : item
-  );
-}
-
-const addonDisplayList = [];
-selectedAddons.forEach(addon => {
-  if (!addon || addon === "無加購") return;
-  addonDisplayList.push(addon);
-
-  const m = addon.match(/\$(\d+)/);
-  if (m) {
-    totalPrice += Number(m[1]);
-  }
-  priceBreakdownLines.push(addon);
-});
-
-const addonsText = addonDisplayList.length > 0 ? addonDisplayList.join("、") : "無加購";
+const { totalPrice, cakeBlocks, priceBreakdownLines, addonsText } = buildOrderSummaryData();
 const pickupAddress = cleanTextWithoutEmoji(ACTIVE_CONFIG.booking.pickupAddress);
 const cleanLineName = cleanTextWithoutEmoji(lineNameVal);
 const cleanCustName = cleanTextWithoutEmoji(nameVal);
