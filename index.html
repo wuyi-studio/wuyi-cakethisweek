@@ -164,9 +164,26 @@ to { opacity: 1; transform: translateY(0); }
 <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" id="candleCheckbox" name="addons" value="數字蠟燭 $30/支" class="addon-item rounded accent-[#62502D]" /> 數字蠟燭 $30/支</label>
 </div>
 <!-- 數字蠟燭歲數欄 -->
-<div id="candleField" class="hidden mt-2 p-2.5 bg-amber-50 rounded-lg border border-amber-200">
+<div id="candleField" class="hidden mt-2 p-2.5 bg-amber-50 rounded-lg border border-amber-200 space-y-2">
+<div>
 <label class="block text-[11px] font-semibold text-amber-900 mb-1">數字蠟燭需求（請填寫歲數或問號）：</label>
 <input type="text" id="candleDetail" placeholder="例如：28 歲、數字 8" class="w-full border border-amber-300 rounded-lg p-1.5 bg-white outline-none text-xs" />
+</div>
+<div class="flex items-center justify-between gap-2">
+<label for="candleQty" class="text-[11px] font-semibold text-amber-900">購買支數（$30/支）：</label>
+<select id="candleQty" class="border border-amber-300 rounded-lg px-2 py-1 bg-white outline-none text-xs font-semibold text-stone-800">
+<option value="1">1 支 ($30)</option>
+<option value="2">2 支 ($60)</option>
+<option value="3">3 支 ($90)</option>
+<option value="4">4 支 ($120)</option>
+<option value="5">5 支 ($150)</option>
+<option value="6">6 支 ($180)</option>
+<option value="7">7 支 ($210)</option>
+<option value="8">8 支 ($240)</option>
+<option value="9">9 支 ($270)</option>
+<option value="10">10 支 ($300)</option>
+</select>
+</div>
 </div>
 </div>
 <!-- 2. 訂購人聯絡資料 -->
@@ -645,6 +662,12 @@ return ACTIVE_CONFIG.cakePhotos.filter(item => document.getElementById(`cb-${ite
 function renderCustomOptionsForSelected() {
 const selected = getSelectedPhotos();
 const container = document.getElementById("customOptionsContainer");
+const savedSelections = {};
+container.querySelectorAll('input[type="radio"]:checked').forEach((input) => {
+savedSelections[input.name] = input.value;
+});
+const isChecked = (name, val, idx) =>
+(savedSelections[name] !== undefined ? val === savedSelections[name] : idx === 0) ? "checked" : "";
 container.innerHTML = "";
 selected.forEach((cake) => {
 const card = document.createElement("div");
@@ -674,7 +697,7 @@ html += `
 <div class="space-y-1.5 pt-0.5">
 ${flavors.map((flv, fIdx) => `
 <label class="flex items-start gap-2 p-2 rounded-lg border border-stone-200 hover:border-[#62502D] bg-stone-50 cursor-pointer transition text-xs font-medium">
-<input type="radio" name="custom_flavor_${cake.id}" value="${flv}" ${fIdx === 0 ? "checked" : ""} class="mt-0.5 accent-[#62502D]" />
+<input type="radio" name="custom_flavor_${cake.id}" value="${flv}" ${isChecked(`custom_flavor_${cake.id}`, flv, fIdx)} class="mt-0.5 accent-[#62502D]" />
 <span class="text-stone-800 leading-snug">${flv}</span>
 </label>
 `).join('')}
@@ -698,7 +721,7 @@ html += `
 <div class="grid grid-cols-5 gap-1.5 text-xs">
 ${cfg.ribbonColors.map((color, idx) => `
 <label class="flex items-center justify-center p-1.5 rounded-lg border border-stone-300 bg-white cursor-pointer hover:border-[#62502D] text-center font-medium">
-<input type="radio" name="custom_ribbon_${cake.id}" value="${color}" ${idx === 0 ? "checked" : ""} class="sr-only peer" />
+<input type="radio" name="custom_ribbon_${cake.id}" value="${color}" ${isChecked(`custom_ribbon_${cake.id}`, color, idx)} class="sr-only peer" />
 <span class="w-full text-center py-0.5 rounded peer-checked:bg-[#62502D] peer-checked:text-white transition text-[11px]">${color.replace(/（.*）/, '')}</span>
 </label>
 `).join('')}
@@ -714,7 +737,7 @@ html += `
 <div class="grid grid-cols-4 gap-1.5 text-xs">
 ${cfg.colorSelectOptions.map((color, idx) => `
 <label class="flex items-center justify-center p-1.5 rounded-lg border border-stone-300 bg-white cursor-pointer hover:border-[#62502D] text-center font-medium">
-<input type="radio" name="custom_colorSelect_${cake.id}" value="${color}" ${idx === 0 ? "checked" : ""} class="sr-only peer" />
+<input type="radio" name="custom_colorSelect_${cake.id}" value="${color}" ${isChecked(`custom_colorSelect_${cake.id}`, color, idx)} class="sr-only peer" />
 <span class="w-full text-center py-0.5 rounded peer-checked:bg-[#62502D] peer-checked:text-white transition text-[11px]">${color}</span>
 </label>
 `).join('')}
@@ -730,7 +753,7 @@ html += `
 <div class="grid grid-cols-2 gap-2 text-xs">
 ${cfg.textChoices.map((text, idx) => `
 <label class="flex items-center p-2 rounded-lg border border-stone-300 bg-white cursor-pointer hover:border-[#62502D] font-medium gap-2">
-<input type="radio" name="custom_text_${cake.id}" value="${text}" ${idx === 0 ? "checked" : ""} class="accent-[#62502D]" />
+<input type="radio" name="custom_text_${cake.id}" value="${text}" ${isChecked(`custom_text_${cake.id}`, text, idx)} class="accent-[#62502D]" />
 <span class="text-xs text-stone-800">${text}</span>
 </label>
 `).join('')}
@@ -746,7 +769,7 @@ html += `
 <div class="grid grid-cols-2 gap-2 text-xs">
 ${cfg.cardChoices.map((cardText, idx) => `
 <label class="flex items-center p-2 rounded-lg border border-stone-300 bg-white cursor-pointer hover:border-[#62502D] font-medium gap-2">
-<input type="radio" name="custom_card_${cake.id}" value="${cardText}" ${idx === 0 ? "checked" : ""} class="accent-[#62502D]" />
+<input type="radio" name="custom_card_${cake.id}" value="${cardText}" ${isChecked(`custom_card_${cake.id}`, cardText, idx)} class="accent-[#62502D]" />
 <span class="text-xs text-stone-800">${cardText}</span>
 </label>
 `).join('')}
@@ -762,7 +785,7 @@ html += `
 <div class="grid grid-cols-4 sm:grid-cols-7 gap-1.5 text-xs">
 ${cfg.textColors.map((color, idx) => `
 <label class="flex items-center justify-center p-1.5 rounded-lg border border-stone-300 bg-white cursor-pointer hover:border-[#62502D] text-center font-medium">
-<input type="radio" name="custom_textColor_${cake.id}" value="${color}" ${idx === 0 ? "checked" : ""} class="sr-only peer" />
+<input type="radio" name="custom_textColor_${cake.id}" value="${color}" ${isChecked(`custom_textColor_${cake.id}`, color, idx)} class="sr-only peer" />
 <span class="w-full text-center py-0.5 rounded peer-checked:bg-[#62502D] peer-checked:text-white transition text-[11px]">${color}</span>
 </label>
 `).join('')}
@@ -778,7 +801,7 @@ html += `
 <div class="grid grid-cols-5 gap-1.5 text-xs">
 ${cfg.bowColors.map((color, idx) => `
 <label class="flex items-center justify-center p-1.5 rounded-lg border border-stone-300 bg-white cursor-pointer hover:border-[#62502D] text-center font-medium">
-<input type="radio" name="custom_bow_${cake.id}" value="${color}" ${idx === 0 ? "checked" : ""} class="sr-only peer" />
+<input type="radio" name="custom_bow_${cake.id}" value="${color}" ${isChecked(`custom_bow_${cake.id}`, color, idx)} class="sr-only peer" />
 <span class="w-full text-center py-0.5 rounded peer-checked:bg-[#62502D] peer-checked:text-white transition text-[11px]">${color.replace(/（.*）/, '')}</span>
 </label>
 `).join('')}
@@ -844,8 +867,10 @@ previewContainer.innerHTML = selected.map(item => `
 </div>
 </div>
 `).join("");
-// 渲染各款式獨立口味與客製化選項
+// 渲染各款式獨立口味與客製化選項（僅在進入步驟 2 或尚未渲染時更新，避免切換到步驟 3 時重置已選內容）
+if (stepNumber === 2 || document.getElementById("customOptionsContainer").children.length === 0) {
 renderCustomOptionsForSelected();
+}
 }
 document.querySelectorAll(".step-section").forEach(el => el.classList.remove("active"));
 document.getElementById(`step-${stepNumber}`).classList.add("active");
@@ -889,7 +914,21 @@ submitBtn.innerHTML = `<span>傳送至 LINE 由專人確認</span>`;
 const candleCheckbox = document.getElementById("candleCheckbox");
 const candleField = document.getElementById("candleField");
 const candleDetail = document.getElementById("candleDetail");
+const candleQtyEl = document.getElementById("candleQty");
 const noAddonCheckbox = document.getElementById("noAddonCheckbox");
+let candleQtyManual = false;
+candleQtyEl.addEventListener("change", function() {
+candleQtyManual = true;
+});
+candleDetail.addEventListener("input", function() {
+if (candleQtyManual) return;
+const matches = this.value.match(/[0-9?？]/g);
+if (matches && matches.length > 0) {
+candleQtyEl.value = String(Math.min(10, matches.length));
+} else {
+candleQtyEl.value = "1";
+}
+});
 candleCheckbox.addEventListener("change", function() {
 if (this.checked) {
 candleField.classList.remove("hidden");
@@ -898,6 +937,8 @@ noAddonCheckbox.checked = false;
 } else {
 candleField.classList.add("hidden");
 candleDetail.value = "";
+candleQtyEl.value = "1";
+candleQtyManual = false;
 }
 });
 noAddonCheckbox.addEventListener("change", function() {
@@ -905,6 +946,8 @@ if (this.checked) {
 document.querySelectorAll(".addon-item").forEach(cb => { cb.checked = false; });
 candleField.classList.add("hidden");
 candleDetail.value = "";
+candleQtyEl.value = "1";
+candleQtyManual = false;
 }
 });
 document.querySelectorAll(".addon-item").forEach(cb => {
@@ -1044,7 +1087,13 @@ selectedList.forEach((cake) => {
 // 加購項目整理
 let selectedAddons = Array.from(document.querySelectorAll('input[name="addons"]:checked')).map(el => cleanTextWithoutEmoji(el.value));
 if (candleCheckbox.checked && candleDetail.value.trim() !== "") {
-  selectedAddons = selectedAddons.map(item => item.includes("數字蠟燭") ? `數字蠟燭 (${cleanTextWithoutEmoji(candleDetail.value.trim())}) $30` : item);
+  const candleQty = Math.max(1, Number(candleQtyEl.value) || 1);
+  const candleTotal = candleQty * 30;
+  selectedAddons = selectedAddons.map(item =>
+    item.includes("數字蠟燭")
+      ? `數字蠟燭 (${cleanTextWithoutEmoji(candleDetail.value.trim())}，${candleQty}支) $${candleTotal}`
+      : item
+  );
 }
 
 const addonDisplayList = [];
