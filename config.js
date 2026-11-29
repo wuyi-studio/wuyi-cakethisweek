@@ -32,7 +32,7 @@ const CONFIG = {
   cakePhotos: [
     {
       id: "cake1",
-      file: "./line_oa_chat_261101_102231.jpg",
+      file: "./line_oa_chat_261129_194633.jpg",
       title: "款式 1｜復古裱花蛋糕",
       spec: "4吋整模（雙層夾餡）",
       price: 1150,
@@ -52,7 +52,7 @@ const CONFIG = {
     },
     {
       id: "cake2",
-      file: "./R0039193.JPG",
+      file: "./line_oa_chat_261129_195055.jpg",
       title: "款式 2｜夢幻白紗皇冠蛋糕",
       spec: "4吋整模（雙層夾餡）",
       price: 1200,
@@ -69,7 +69,7 @@ const CONFIG = {
     },
     {
       id: "cake3",
-      file: "./R0039704.jpg",
+      file: "./line_oa_chat_261129_194643.jpg",
       title: "款式 3｜可可星星半裸蛋糕（可可粉款）",
       spec: "4吋整模（雙層夾餡）",
       price: 980,
