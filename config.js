@@ -33,44 +33,25 @@ const CONFIG = {
     {
       id: "cake1",
       file: "./line_oa_chat_261129_194633.jpg",
-      title: "款式 1｜復古裱花蛋糕",
+      title: "款式 1｜簡約絲帶蛋糕",
       spec: "4吋整模（雙層夾餡）",
-      price: 1150,
-      priceText: "$1,150",
+      price: 990,
+      priceText: "$990",
       flavorOptions: [
         "口味1：原味戚風+焙茶奶凍+焦糖核桃+原味奶油",
         "口味2：可可戚風+可可奶凍+Oreo可可脆+原味奶油"
       ],
       customConfig: {
-        hasRibbon: true,
-        ribbonLabel: "絲帶顏色（單選）",
-        ribbonColors: ["藍色（原樣）", "黑色", "粉色", "紫色", "紅色"],
-        hasTextChoice: true,
-        textLabel: "蛋糕題字（二選一，僅提供這兩種題字）",
-        textChoices: ["Happy Birthday", "Happy Anniversary"]
+        hasCustomNote: true,
+        noteLabel: "絲帶顏色備註（選填）",
+        notePlaceholder: "可備註想更換的絲帶顏色（未填則依圖製作）",
+        noteSummaryLabel: "絲帶顏色"
       }
     },
     {
       id: "cake2",
       file: "./line_oa_chat_261129_195055.jpg",
-      title: "款式 2｜夢幻白紗皇冠蛋糕",
-      spec: "4吋整模（雙層夾餡）",
-      price: 1200,
-      priceText: "$1,200",
-      badge: "含皇冠/絲帶蠟燭/插牌",
-      flavorOptions: [
-        "口味1：原味戚風+焙茶奶凍+焦糖核桃+原味奶油",
-        "口味2：可可戚風+可可奶凍+Oreo可可脆+原味奶油"
-      ],
-      customConfig: {
-        isFixed: true,
-        fixedNote: "款式如圖製作，含圖中的皇冠、絲帶蠟燭、生日插牌，沒有客製選項喔！"
-      }
-    },
-    {
-      id: "cake3",
-      file: "./line_oa_chat_261129_194643.jpg",
-      title: "款式 3｜可可星星半裸蛋糕（可可粉款）",
+      title: "款式 2｜線條款蛋糕",
       spec: "4吋整模（雙層夾餡）",
       price: 980,
       priceText: "$980",
@@ -79,9 +60,24 @@ const CONFIG = {
         "口味2：可可戚風+可可奶凍+Oreo可可脆+原味奶油"
       ],
       customConfig: {
-        hasCardChoice: true,
-        cardLabel: "蛋糕上小卡片（二選一）",
-        cardChoices: ["Happy Birthday", "Happy Anniversary"]
+        isFixed: true,
+        fixedNote: "題字固定 Happy Birthday，無其他客製選項。"
+      }
+    },
+    {
+      id: "cake3",
+      file: "./line_oa_chat_261129_194643.jpg",
+      title: "款式 3｜Oreo煤炭",
+      spec: "4吋整模（雙層夾餡）",
+      price: 1060,
+      priceText: "$1,060",
+      flavorOptions: [
+        "口味1：原味戚風+焙茶奶凍+焦糖核桃+原味奶油",
+        "口味2：可可戚風+可可奶凍+Oreo可可脆+原味奶油"
+      ],
+      customConfig: {
+        isFixed: true,
+        fixedNote: "款式如圖製作，無客製選項喔！"
       }
     },
     {
