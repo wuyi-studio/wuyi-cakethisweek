@@ -17,7 +17,7 @@ const CONFIG = {
   // 3. 取貨預訂天數與門市設定
   booking: {
     minDaysNotice: 1, // 最快可訂：1 代表「明天」
-    maxDaysAhead: 14, // 最遠可訂：14天內
+    maxDaysAhead: 14, // 最遠可訂：支援 14～35 天內（可在店長日期管理即時調整）
     closedDates: [],  // 特定公休日 (格式: YYYY-MM-DD)
     weeklyClosedDay: 1, // 每週固定公休：1 代表「週一」 (0:週日, 1:週一, 2:週二...)
     pickupAddress: "台南市中西區友愛街93號",

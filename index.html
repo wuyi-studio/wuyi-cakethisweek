@@ -105,7 +105,7 @@ to { opacity: 1; transform: translateY(0); }
 </div>
 <div class="grid grid-cols-2 gap-2">
 <div>
-<label class="block text-[11px] font-semibold mb-1 text-stone-700">取貨日期（兩週內） <span class="text-red-500">*</span></label>
+<label id="dateFieldLabel" class="block text-[11px] font-semibold mb-1 text-stone-700">取貨日期（2週內） <span class="text-red-500">*</span></label>
 <input type="text" id="date" placeholder="點擊選擇日期" required readonly class="w-full border border-stone-300 rounded-lg p-2 bg-white cursor-pointer outline-none focus:border-[#62502D] text-xs font-medium" />
 </div>
 <div>
@@ -327,8 +327,22 @@ to { opacity: 1; transform: translateY(0); }
 <span>週一固定公休（個別日期仍可單獨開啟）</span>
 </label>
 </div>
+<!-- 最遠可選天數控制 (14天 ~ 35天) -->
+<div class="pt-1.5 border-t border-amber-200/80 space-y-1.5">
+<div class="flex items-center justify-between text-xs">
+<span class="font-bold text-stone-800">📆 最遠可選天數（14～35天）</span>
+<span id="settingMaxDaysLabel" class="font-bold text-[#62502D] bg-white px-2 py-0.5 rounded-md border border-amber-300">14 天（2 週）</span>
+</div>
+<input type="range" id="settingMaxDaysAhead" min="14" max="35" step="1" value="14" class="w-full accent-[#62502D] cursor-pointer" />
+<div class="grid grid-cols-4 gap-1.5 text-[10px]">
+<button type="button" data-maxdays="14" class="maxdays-preset-btn py-1 rounded-md border border-stone-300 bg-white hover:border-[#62502D] font-semibold text-stone-700 transition">14天 (2週)</button>
+<button type="button" data-maxdays="21" class="maxdays-preset-btn py-1 rounded-md border border-stone-300 bg-white hover:border-[#62502D] font-semibold text-stone-700 transition">21天 (3週)</button>
+<button type="button" data-maxdays="28" class="maxdays-preset-btn py-1 rounded-md border border-stone-300 bg-white hover:border-[#62502D] font-semibold text-stone-700 transition">28天 (4週)</button>
+<button type="button" data-maxdays="35" class="maxdays-preset-btn py-1 rounded-md border border-stone-300 bg-white hover:border-[#62502D] font-semibold text-stone-700 transition">35天 (5週)</button>
+</div>
+</div>
 <button type="button" id="quickUnlockAllBtn" class="w-full bg-amber-600 hover:bg-amber-700 text-white font-bold py-1.5 px-2 rounded-lg text-xs shadow-sm transition">
-⚡ 一鍵解鎖未來一個月（全部開放預訂）
+⚡ 一鍵解鎖未來可訂區間（全部開放預訂）
 </button>
 </div>
 <!-- 月曆導航列 -->
@@ -524,16 +538,27 @@ ACTIVE_CONFIG.lineOaId = "@230fpemy";
 const CALENDAR_CATEGORY = "cakethisweek_calander";
 const STORAGE_KEY_DATE_STATUS = "wuyi_cakethisweek_date_status_v1";
 const STORAGE_KEY_DISABLE_MONDAY = "wuyi_cakethisweek_disable_monday_v1";
+const STORAGE_KEY_MAX_DAYS = "wuyi_cakethisweek_max_days_v1";
 const STORAGE_KEY_GAS_API = "wuyi_gas_api_url";
+const MIN_MAX_DAYS_AHEAD = 14;
+const MAX_MAX_DAYS_AHEAD = 35;
+function clampMaxDaysAhead(val) {
+const num = parseInt(val, 10);
+if (isNaN(num)) return MIN_MAX_DAYS_AHEAD;
+return Math.min(MAX_MAX_DAYS_AHEAD, Math.max(MIN_MAX_DAYS_AHEAD, num));
+}
 let GAS_CALENDAR_API = localStorage.getItem(STORAGE_KEY_GAS_API) || (ACTIVE_CONFIG.gasApi || DEFAULT_CONFIG.gasApi);
 let calendarDateStatus = {};
 let disableMondaySetting = true;
+let maxDaysAheadSetting = clampMaxDaysAhead((ACTIVE_CONFIG.booking && ACTIVE_CONFIG.booking.maxDaysAhead !== undefined) ? ACTIVE_CONFIG.booking.maxDaysAhead : 14);
 // 嘗試載入本機快取
 try {
 const savedStatus = localStorage.getItem(STORAGE_KEY_DATE_STATUS);
 if (savedStatus) calendarDateStatus = JSON.parse(savedStatus);
 const savedMon = localStorage.getItem(STORAGE_KEY_DISABLE_MONDAY);
 if (savedMon !== null) disableMondaySetting = JSON.parse(savedMon);
+const savedMaxDays = localStorage.getItem(STORAGE_KEY_MAX_DAYS);
+if (savedMaxDays !== null) maxDaysAheadSetting = clampMaxDaysAhead(JSON.parse(savedMaxDays));
 } catch (e) {
 console.warn("載入本機快取失敗", e);
 }
@@ -574,14 +599,18 @@ flatpickrInstance.destroy();
 }
 const now = new Date();
 const minDays = (ACTIVE_CONFIG.booking && ACTIVE_CONFIG.booking.minDaysNotice !== undefined) ? Number(ACTIVE_CONFIG.booking.minDaysNotice) : 1;
-const maxDays = (ACTIVE_CONFIG.booking && ACTIVE_CONFIG.booking.maxDaysAhead !== undefined) ? Number(ACTIVE_CONFIG.booking.maxDaysAhead) : 14;
+const maxDays = clampMaxDaysAhead(maxDaysAheadSetting);
 const minBookingDate = new Date(now.getFullYear(), now.getMonth(), now.getDate() + minDays);
 const maxBookingDate = new Date(now.getFullYear(), now.getMonth(), now.getDate() + maxDays);
+const rangeLabel = (maxDays % 7 === 0) ? `${maxDays / 7}週內` : `${maxDays}天內`;
+const dateFieldLabelEl = document.getElementById("dateFieldLabel");
+if (dateFieldLabelEl) {
+dateFieldLabelEl.innerHTML = `取貨日期（${rangeLabel}） <span class="text-red-500">*</span>`;
+}
 const noteEl = document.getElementById("dateStatusNote");
 if (noteEl) {
 const minText = minDays === 0 ? "當日可訂" : (minDays === 1 ? "最快可選明日" : `需提前${minDays}天`);
-const rangeText = maxDays ? `（可選${Math.round(maxDays / 7)}週內）` : "";
-noteEl.innerText = `${minText}${rangeText}，${disableMondaySetting ? "週一固定公休" : "彈性公休"}`;
+noteEl.innerText = `${minText}（可選${rangeLabel}），${disableMondaySetting ? "週一固定公休" : "彈性公休"}`;
 }
 flatpickrInstance = flatpickr("#date", {
 locale: {
@@ -1357,6 +1386,7 @@ if (pwd === "5151") {
 if (adminStepAuth) adminStepAuth.classList.add("hidden");
 if (adminStepPanel) adminStepPanel.classList.remove("hidden");
 if (settingDisableMonday) settingDisableMonday.checked = disableMondaySetting;
+updateMaxDaysUI(maxDaysAheadSetting);
 viewYear = todayObj.getFullYear();
 viewMonth = todayObj.getMonth();
 setBrush('open');
@@ -1390,18 +1420,50 @@ disableMondaySetting = this.checked;
 renderAdminCalendar();
 });
 }
-// 一鍵解鎖未來一個月
+// 最遠可選天數 (14天 ~ 35天) 控制
+const settingMaxDaysAhead = document.getElementById("settingMaxDaysAhead");
+const settingMaxDaysLabel = document.getElementById("settingMaxDaysLabel");
+const maxDaysPresetBtns = document.querySelectorAll(".maxdays-preset-btn");
+function updateMaxDaysUI(days) {
+const clamped = clampMaxDaysAhead(days);
+maxDaysAheadSetting = clamped;
+if (settingMaxDaysAhead) settingMaxDaysAhead.value = String(clamped);
+if (settingMaxDaysLabel) {
+const weekText = (clamped % 7 === 0) ? `（${clamped / 7} 週）` : "";
+settingMaxDaysLabel.innerText = `${clamped} 天${weekText}`;
+}
+maxDaysPresetBtns.forEach(btn => {
+const val = Number(btn.dataset.maxdays);
+if (val === clamped) {
+btn.className = "maxdays-preset-btn py-1 rounded-md border border-[#62502D] bg-[#62502D] text-white font-bold transition shadow-2xs";
+} else {
+btn.className = "maxdays-preset-btn py-1 rounded-md border border-stone-300 bg-white hover:border-[#62502D] font-semibold text-stone-700 transition";
+}
+});
+}
+if (settingMaxDaysAhead) {
+settingMaxDaysAhead.addEventListener("input", function() {
+updateMaxDaysUI(this.value);
+});
+}
+maxDaysPresetBtns.forEach(btn => {
+btn.addEventListener("click", function() {
+updateMaxDaysUI(this.dataset.maxdays);
+});
+});
+// 一鍵解鎖未來可訂區間
 if (quickUnlockAllBtn) {
 quickUnlockAllBtn.addEventListener("click", function() {
 disableMondaySetting = false;
 if (settingDisableMonday) settingDisableMonday.checked = false;
 const today = new Date(); today.setHours(0,0,0,0);
-const oneMonthAhead = new Date(today.getFullYear(), today.getMonth() + 1, today.getDate());
-for (let d = new Date(today); d <= oneMonthAhead; d.setDate(d.getDate() + 1)) {
+const unlockDays = Math.max(31, clampMaxDaysAhead(maxDaysAheadSetting));
+const unlockEnd = new Date(today.getFullYear(), today.getMonth(), today.getDate() + unlockDays);
+for (let d = new Date(today); d <= unlockEnd; d.setDate(d.getDate() + 1)) {
 calendarDateStatus[formatYMD(d)] = 'open';
 }
 renderAdminCalendar();
-alert("🎉 已一鍵解鎖！今天起到未來一個月的所有日期皆可預訂。請記得點擊下方「儲存」同步至雲端！");
+alert(`🎉 已一鍵解鎖！今天起到未來 ${unlockDays} 天的所有日期皆可預訂。請記得點擊下方「儲存」同步至雲端！`);
 });
 }
 // 日曆渲染（週日放第一格）
@@ -1511,6 +1573,10 @@ disableMondaySetting = data.disableMonday;
 if (settingDisableMonday) settingDisableMonday.checked = disableMondaySetting;
 localStorage.setItem(STORAGE_KEY_DISABLE_MONDAY, JSON.stringify(disableMondaySetting));
 }
+if (data.maxDaysAhead !== undefined && data.maxDaysAhead !== null) {
+updateMaxDaysUI(data.maxDaysAhead);
+localStorage.setItem(STORAGE_KEY_MAX_DAYS, JSON.stringify(maxDaysAheadSetting));
+}
 if (data.calendarDateStatus && typeof data.calendarDateStatus === "object") {
 for (const k in data.calendarDateStatus) calendarDateStatus[k] = normalizeStatus(data.calendarDateStatus[k]);
 }
@@ -1560,6 +1626,10 @@ disableMondaySetting = data.disableMonday;
 if (settingDisableMonday) settingDisableMonday.checked = disableMondaySetting;
 localStorage.setItem(STORAGE_KEY_DISABLE_MONDAY, JSON.stringify(disableMondaySetting));
 }
+if (data.maxDaysAhead !== undefined && data.maxDaysAhead !== null) {
+updateMaxDaysUI(data.maxDaysAhead);
+localStorage.setItem(STORAGE_KEY_MAX_DAYS, JSON.stringify(maxDaysAheadSetting));
+}
 if (data.calendarDateStatus && typeof data.calendarDateStatus === "object") {
 for (const k in data.calendarDateStatus) calendarDateStatus[k] = normalizeStatus(data.calendarDateStatus[k]);
 }
@@ -1597,11 +1667,13 @@ const payload = {
 category: CALENDAR_CATEGORY,
 updatedAt: new Date().toISOString(),
 disableMonday: disableMondaySetting,
+maxDaysAhead: clampMaxDaysAhead(maxDaysAheadSetting),
 calendarDateStatus: cleanStatus
 };
 try {
 localStorage.setItem(STORAGE_KEY_DATE_STATUS, JSON.stringify(cleanStatus));
 localStorage.setItem(STORAGE_KEY_DISABLE_MONDAY, JSON.stringify(disableMondaySetting));
+localStorage.setItem(STORAGE_KEY_MAX_DAYS, JSON.stringify(clampMaxDaysAhead(maxDaysAheadSetting)));
 await fetch(GAS_CALENDAR_API, {
 method: "POST",
 headers: { "Content-Type": "text/plain;charset=utf-8" },
