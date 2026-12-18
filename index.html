@@ -14,7 +14,7 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
 <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
 <!-- 載入每週設定檔（加上版本號破除快取） -->
-<script src="./config.js?v=20261101_v3"></script>
+<script src="./config.js?v=20261218_lineid"></script>
 <style>
 /* 設定正體中文（繁體中文）與英文字體優先順序 */
 body {
@@ -399,7 +399,7 @@ to { opacity: 1; transform: translateY(0); }
 <script>
 // ==================== 1. 安全預設設定（內建完整最新版） ====================
 const DEFAULT_CONFIG = {
-lineOaId: "@230fpemy",
+lineOaId: "@wuyi.tn",
 gasApi: "https://script.google.com/macros/s/AKfycbzVxDkFO8UDZHUZYhiwGSFsTU4v6Ilbp0mgLXHEiXtDYYv_9p3epdF_y1IoWwSalqVx/exec",
 booking: {
 pickupAddress: "台南市中西區友愛街93號",
@@ -532,8 +532,10 @@ ACTIVE_CONFIG = CONFIG;
 // 若載入的是舊版快取 config.js，強制使用 DEFAULT_CONFIG 的 cakePhotos，保留其他相容欄位
 ACTIVE_CONFIG = Object.assign({}, DEFAULT_CONFIG, CONFIG);
 ACTIVE_CONFIG.cakePhotos = DEFAULT_CONFIG.cakePhotos;
-ACTIVE_CONFIG.lineOaId = "@230fpemy";
 }
+// 官方 LINE ID 一律鎖定最新值。Object.assign 會把快取 config.js 的舊 ID 蓋過來，
+// 符合「復古裱花蛋糕」條件的整包 CONFIG 也會原樣帶入舊 ID，所以兩條路徑都要覆寫。
+ACTIVE_CONFIG.lineOaId = "@wuyi.tn";
 // ==================== 2. 日期與 Google 試算表 (GAS) 核心常數 ====================
 const CALENDAR_CATEGORY = "cakethisweek_calander";
 const STORAGE_KEY_DATE_STATUS = "wuyi_cakethisweek_date_status_v1";
