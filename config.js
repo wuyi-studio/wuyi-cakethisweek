@@ -9,7 +9,7 @@
 
 const CONFIG = {
   // 1. 官方 LINE 帳號 ID
-  lineOaId: "@230fpemy",
+  lineOaId: "@wuyi.tn",
 
   // 2. Google Apps Script 雲端試算表 API
   gasApi: "https://script.google.com/macros/s/AKfycbzVxDkFO8UDZHUZYhiwGSFsTU4v6Ilbp0mgLXHEiXtDYYv_9p3epdF_y1IoWwSalqVx/exec",
