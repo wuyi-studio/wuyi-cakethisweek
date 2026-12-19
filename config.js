@@ -17,6 +17,7 @@ const CONFIG = {
   // 3. 取貨預訂天數與門市設定
   booking: {
     minDaysNotice: 1, // 最快可訂：1 代表「明天」
+    cutoffHour: 20,   // 每日截單時間（24小時制）：20 代表每日 20:00 後順延一天
     maxDaysAhead: 14, // 最遠可訂：支援 14～35 天內（可在店長日期管理即時調整）
     closedDates: [],  // 特定公休日 (格式: YYYY-MM-DD)
     weeklyClosedDay: 1, // 每週固定公休：1 代表「週一」 (0:週日, 1:週一, 2:週二...)

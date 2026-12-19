@@ -14,7 +14,7 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
 <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
 <!-- 載入每週設定檔（加上版本號破除快取） -->
-<script src="./config.js?v=20261219_v1"></script>
+<script src="./config.js?v=20261219_v2"></script>
 <style>
 /* 設定正體中文（繁體中文）與英文字體優先順序 */
 body {
@@ -38,7 +38,7 @@ to { opacity: 1; transform: translateY(0); }
 .touch-press:active { transform: scale(0.98); }
 </style>
 </head>
-<body class="bg-[#E8E4DC] text-stone-800 p-2 sm:p-4 min-h-screen flex justify-center items-start font-sans">
+<body class="bg-[#E8E4DC] text-stone-800 p-2 sm:p-4 pb-24 min-h-screen flex justify-center items-start font-sans">
 <div class="max-w-lg w-full space-y-2.5 my-1 sm:my-3">
 <!-- 頂部橫幅圖片 -->
 <div class="relative rounded-2xl overflow-hidden shadow-sm border border-stone-300 bg-white group select-none">
@@ -48,6 +48,11 @@ to { opacity: 1; transform: translateY(0); }
 <span id="headerCloudDot" class="w-2 h-2 rounded-full bg-amber-400"></span>
 <span id="headerCloudText">☁️ 試算表檢查連線</span>
 </button>
+</div>
+<!-- 頁頂公告橫幅（平時隱藏，店長於後台開啟且有內容時顯示） -->
+<div id="announcementBanner" class="hidden bg-amber-50 border border-amber-300 text-amber-900 rounded-2xl px-3.5 py-2.5 text-xs font-semibold shadow-xs flex items-start gap-2 leading-relaxed">
+<span class="shrink-0">📢</span>
+<span id="announcementBannerText" class="flex-1 whitespace-pre-line"></span>
 </div>
 <!-- 主表單容器 -->
 <div class="bg-white rounded-2xl shadow-sm border border-stone-200 overflow-hidden">
@@ -59,9 +64,14 @@ to { opacity: 1; transform: translateY(0); }
 <span>Wuyi Cake 當週公版蛋糕訂購</span>
 <span id="adminCakeBtn" class="text-base cursor-pointer select-none active:scale-90 transition p-1" title="店長後台">🎂</span>
 </h1>
-<p class="text-xs text-stone-600 mt-1">
+<div class="flex items-center justify-between gap-2 mt-1">
+<p class="text-xs text-stone-600">
 訂購前請先加入官方LINE：<a id="lineOaLink" href="#" target="_blank" rel="noopener noreferrer" class="text-[#62502D] font-bold underline"></a>（送出後由專人報價）
 </p>
+<button type="button" id="shareOrderLinkBtn" onclick="shareOrderPage()" class="shrink-0 text-[11px] font-semibold text-[#62502D] bg-[#F7F5F0] hover:bg-amber-100 border border-stone-300 px-2 py-1 rounded-lg transition active:scale-95">
+🔗 分享連結
+</button>
+</div>
 <!-- 3 步驟進度條 -->
 <div id="stepIndicator" class="mt-3 pt-2.5 border-t border-stone-100 grid grid-cols-3 gap-1.5 text-center">
 <div id="ind-1" class="py-1.5 px-1 rounded-lg bg-[#62502D] text-white text-[11px] font-bold transition shadow-sm">
@@ -87,6 +97,9 @@ to { opacity: 1; transform: translateY(0); }
 <button type="button" id="copyOrderBtn" class="w-full bg-stone-100 hover:bg-stone-200 text-stone-700 font-semibold py-2.5 rounded-xl border border-stone-300 transition duration-200 text-xs">
 若未自動帶入文字，點此複製純文字明細貼上至 LINE
 </button>
+<button type="button" id="addToCalendarBtn" class="w-full bg-amber-50 hover:bg-amber-100 text-[#62502D] font-bold py-2.5 rounded-xl border border-amber-300 transition duration-200 text-xs flex items-center justify-center gap-1.5">
+📅 一鍵加入手機行事曆（含取貨提醒）
+</button>
 <button type="button" onclick="resetToForm()" class="w-full text-stone-400 hover:text-stone-600 text-[11px] pt-1 underline">
 返回修改表單內容
 </button>
@@ -107,6 +120,7 @@ to { opacity: 1; transform: translateY(0); }
 <div>
 <label id="dateFieldLabel" class="block text-[11px] font-semibold mb-1 text-stone-700">取貨日期（2週內） <span class="text-red-500">*</span></label>
 <input type="text" id="date" placeholder="點擊選擇日期" required readonly class="w-full border border-stone-300 rounded-lg p-2 bg-white cursor-pointer outline-none focus:border-[#62502D] text-xs font-medium" />
+<div id="dateWeekdayHint" class="hidden text-[10px] font-bold text-[#62502D] mt-1"></div>
 </div>
 <div>
 <label class="block text-[11px] font-semibold mb-1 text-stone-700">自取時段 <span class="text-red-500">*</span></label>
@@ -170,7 +184,7 @@ to { opacity: 1; transform: translateY(0); }
 <input type="text" id="candleDetail" placeholder="例如：28 歲、數字 8" class="w-full border border-amber-300 rounded-lg p-1.5 bg-white outline-none text-xs" />
 </div>
 <div class="flex items-center justify-between gap-2">
-<label for="candleQty" class="text-[11px] font-semibold text-amber-900">購買支數（$30/支）：</label>
+<label for="candleQty" class="text-[11px] font-semibold text-amber-900">購買支數（$30/支，自動偵測）：</label>
 <select id="candleQty" class="border border-amber-300 rounded-lg px-2 py-1 bg-white outline-none text-xs font-semibold text-stone-800">
 <option value="1">1 支 ($30)</option>
 <option value="2">2 支 ($60)</option>
@@ -190,7 +204,11 @@ to { opacity: 1; transform: translateY(0); }
 <div class="p-3 bg-stone-50 rounded-xl border border-stone-200 space-y-2.5">
 <div class="text-xs font-bold text-stone-800 flex items-center justify-between">
 <span class="flex items-center gap-1.5"><span class="text-[#62502D]">👤</span><span>訂購人聯絡資料</span></span>
-<span class="text-[10px] text-stone-500 font-normal">方便客服為您核對訂單</span>
+<div class="flex items-center gap-1.5">
+<span id="savedCustomerBadge" class="hidden text-[10px] text-emerald-700 bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded font-medium">已自動帶入</span>
+<button type="button" id="clearSavedCustomerBtn" class="hidden text-[10px] text-stone-400 hover:text-rose-600 underline font-normal">清除</button>
+<span id="contactDefaultHint" class="text-[10px] text-stone-500 font-normal">方便客服為您核對訂單</span>
+</div>
 </div>
 <div>
 <label class="block text-xs font-semibold mb-0.5 text-stone-700">訂購人 LINE 名稱 <span class="text-red-500">*</span></label>
@@ -251,6 +269,18 @@ to { opacity: 1; transform: translateY(0); }
 </div>
 </form>
 </div>
+</div>
+</div>
+<!-- ================= 浮動底部金額條（第 1、2 頁顯示） ================= -->
+<div id="floatingBottomBar" class="fixed bottom-0 inset-x-0 z-40 px-2 pb-2 pt-1 pointer-events-none">
+<div class="max-w-lg mx-auto bg-white/95 backdrop-blur-md border border-stone-300 shadow-lg rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-3 pointer-events-auto">
+<div class="min-w-0">
+<div class="text-[11px] text-stone-500 leading-tight">已選 <span id="floatingCount" class="font-bold text-stone-800">0</span> 顆蛋糕</div>
+<div class="text-sm font-extrabold text-[#62502D] leading-tight">合計 <span id="floatingTotal">$0</span></div>
+</div>
+<button type="button" id="floatingNextBtn" onclick="handleFloatingNext()" class="bg-[#62502D] hover:bg-[#4e3f22] text-white font-bold px-4 py-2.5 rounded-xl shadow text-xs transition active:scale-95 shrink-0">
+下一步：選口味 ➔
+</button>
 </div>
 </div>
 <!-- ================= 圖片放大預覽 Modal ================= -->
@@ -376,6 +406,24 @@ to { opacity: 1; transform: translateY(0); }
 </div>
 </div>
 </div>
+<!-- 頁頂公告橫幅設定（平時隱藏，開啟才顯示） -->
+<div class="p-2.5 bg-stone-50 rounded-xl border border-stone-200 space-y-2">
+<div class="flex items-center justify-between">
+<label class="flex items-center gap-2 cursor-pointer text-[11px] font-bold text-stone-800">
+<input type="checkbox" id="settingAnnouncementEnabled" class="rounded text-[#62502D] w-4 h-4 accent-[#62502D]" />
+<span>📢 顯示頁頂公告橫幅（平時隱藏）</span>
+</label>
+</div>
+<textarea id="settingAnnouncementText" rows="2" placeholder="勾選上方並輸入公告內容才會顯示（例如：🎄 12/24～12/25 聖誕節開放預訂中！）" class="w-full border border-stone-300 rounded-lg p-2 bg-white outline-none focus:border-[#62502D] text-[11px] resize-none"></textarea>
+</div>
+<!-- 當週款式販售 / 售完控制 -->
+<div class="p-2.5 bg-stone-50 rounded-xl border border-stone-200 space-y-2">
+<div class="text-[11px] font-bold text-stone-700 flex items-center justify-between">
+<span>🍰 當週款式販售 / 已售完控制</span>
+<span class="text-[10px] text-stone-400 font-normal">點擊切換販售狀態</span>
+</div>
+<div id="adminCakeStatusList" class="space-y-1.5"></div>
+</div>
 <!-- GAS 雲端 API 設定 (折疊) -->
 <details class="text-[11px] text-stone-500 border border-stone-200 rounded-lg p-2 bg-stone-50">
 <summary class="cursor-pointer font-semibold text-stone-700">⚙️ Google Apps Script 雲端資料庫網址設定</summary>
@@ -406,6 +454,7 @@ pickupAddress: "台南市中西區友愛街93號",
 pickupTimeRange: "15:00～19:00",
 pickupTimes: ["15:00", "15:30", "16:00", "16:30", "17:00", "17:30", "18:00", "18:30", "19:00"],
 minDaysNotice: 1,
+cutoffHour: 20,
 maxDaysAhead: 14,
 weeklyClosedDay: 1,
 closedDates: []
@@ -538,9 +587,13 @@ ACTIVE_CONFIG.cakePhotos = DEFAULT_CONFIG.cakePhotos;
 ACTIVE_CONFIG.lineOaId = "@wuyi.tn";
 // ==================== 2. 日期與 Google 試算表 (GAS) 核心常數 ====================
 const CALENDAR_CATEGORY = "cakethisweek_calander";
+const ORDER_LOG_CATEGORY = "cakethisweek_orders";
 const STORAGE_KEY_DATE_STATUS = "wuyi_cakethisweek_date_status_v1";
 const STORAGE_KEY_DISABLE_MONDAY = "wuyi_cakethisweek_disable_monday_v1";
 const STORAGE_KEY_MAX_DAYS = "wuyi_cakethisweek_max_days_v1";
+const STORAGE_KEY_SOLD_OUT = "wuyi_cakethisweek_sold_out_v1";
+const STORAGE_KEY_ANNOUNCEMENT = "wuyi_cakethisweek_announcement_v1";
+const STORAGE_KEY_CUSTOMER = "wuyi_cakethisweek_customer_v1";
 const STORAGE_KEY_GAS_API = "wuyi_gas_api_url";
 const MIN_MAX_DAYS_AHEAD = 14;
 const MAX_MAX_DAYS_AHEAD = 35;
@@ -553,6 +606,8 @@ let GAS_CALENDAR_API = localStorage.getItem(STORAGE_KEY_GAS_API) || (ACTIVE_CONF
 let calendarDateStatus = {};
 let disableMondaySetting = true;
 let maxDaysAheadSetting = clampMaxDaysAhead((ACTIVE_CONFIG.booking && ACTIVE_CONFIG.booking.maxDaysAhead !== undefined) ? ACTIVE_CONFIG.booking.maxDaysAhead : 14);
+let soldOutCakes = {};
+let announcementSetting = { enabled: false, text: "" };
 // 嘗試載入本機快取
 try {
 const savedStatus = localStorage.getItem(STORAGE_KEY_DATE_STATUS);
@@ -561,8 +616,58 @@ const savedMon = localStorage.getItem(STORAGE_KEY_DISABLE_MONDAY);
 if (savedMon !== null) disableMondaySetting = JSON.parse(savedMon);
 const savedMaxDays = localStorage.getItem(STORAGE_KEY_MAX_DAYS);
 if (savedMaxDays !== null) maxDaysAheadSetting = clampMaxDaysAhead(JSON.parse(savedMaxDays));
+const savedSoldOut = localStorage.getItem(STORAGE_KEY_SOLD_OUT);
+if (savedSoldOut) soldOutCakes = JSON.parse(savedSoldOut);
+const savedAnn = localStorage.getItem(STORAGE_KEY_ANNOUNCEMENT);
+if (savedAnn) {
+const parsedAnn = JSON.parse(savedAnn);
+if (parsedAnn && typeof parsedAnn === "object") {
+announcementSetting = {
+enabled: !!parsedAnn.enabled,
+text: String(parsedAnn.text || "")
+};
+}
+}
 } catch (e) {
 console.warn("載入本機快取失敗", e);
+}
+function renderAnnouncementBanner() {
+const banner = document.getElementById("announcementBanner");
+const textEl = document.getElementById("announcementBannerText");
+if (!banner || !textEl) return;
+const text = (announcementSetting.text || "").trim();
+if (announcementSetting.enabled && text) {
+textEl.innerText = text;
+banner.classList.remove("hidden");
+} else {
+textEl.innerText = "";
+banner.classList.add("hidden");
+}
+}
+async function shareOrderPage() {
+const btn = document.getElementById("shareOrderLinkBtn");
+const url = window.location.href;
+if (navigator.share) {
+try {
+await navigator.share({
+title: document.title || "Wuyi Cake 當週公版蛋糕訂購",
+text: "Wuyi Cake 當週公版蛋糕訂購表單，一起來挑蛋糕！",
+url: url
+});
+return;
+} catch (err) {
+if (err && err.name === "AbortError") return;
+}
+}
+try {
+await navigator.clipboard.writeText(url);
+if (btn) {
+btn.innerText = "✓ 已複製網址";
+setTimeout(() => { btn.innerText = "🔗 分享連結"; }, 2500);
+}
+} catch (e) {
+prompt("請複製以下訂購連結分享：", url);
+}
 }
 function normalizeStatus(val) {
 if (val === 'open' || val === true) return 'open';
@@ -574,6 +679,26 @@ const m = String(d.getMonth() + 1).padStart(2, '0');
 const day = String(d.getDate()).padStart(2, '0');
 return `${y}-${m}-${day}`;
 };
+const WEEKDAY_NAMES = ["日", "一", "二", "三", "四", "五", "六"];
+function formatDateWithWeekday(dateStr) {
+if (!dateStr) return "";
+const parts = dateStr.split("-");
+if (parts.length !== 3) return dateStr;
+const d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+if (isNaN(d.getTime())) return dateStr;
+return `${dateStr}（${WEEKDAY_NAMES[d.getDay()]}）`;
+}
+function updateDateWeekdayHint(dateStr) {
+const hintEl = document.getElementById("dateWeekdayHint");
+if (!hintEl) return;
+if (dateStr) {
+hintEl.innerText = `已選：${formatDateWithWeekday(dateStr)}`;
+hintEl.classList.remove("hidden");
+} else {
+hintEl.innerText = "";
+hintEl.classList.add("hidden");
+}
+}
 function getDateStatus(dateStr) {
 const parts = dateStr.split("-");
 const d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
@@ -600,7 +725,10 @@ if (flatpickrInstance) {
 flatpickrInstance.destroy();
 }
 const now = new Date();
-const minDays = (ACTIVE_CONFIG.booking && ACTIVE_CONFIG.booking.minDaysNotice !== undefined) ? Number(ACTIVE_CONFIG.booking.minDaysNotice) : 1;
+const baseMinDays = (ACTIVE_CONFIG.booking && ACTIVE_CONFIG.booking.minDaysNotice !== undefined) ? Number(ACTIVE_CONFIG.booking.minDaysNotice) : 1;
+const cutoffHour = (ACTIVE_CONFIG.booking && ACTIVE_CONFIG.booking.cutoffHour !== undefined) ? Number(ACTIVE_CONFIG.booking.cutoffHour) : 20;
+const isPastCutoff = now.getHours() >= cutoffHour;
+const minDays = isPastCutoff ? (baseMinDays + 1) : baseMinDays;
 const maxDays = clampMaxDaysAhead(maxDaysAheadSetting);
 const minBookingDate = new Date(now.getFullYear(), now.getMonth(), now.getDate() + minDays);
 const maxBookingDate = new Date(now.getFullYear(), now.getMonth(), now.getDate() + maxDays);
@@ -611,8 +739,9 @@ dateFieldLabelEl.innerHTML = `取貨日期（${rangeLabel}） <span class="text-
 }
 const noteEl = document.getElementById("dateStatusNote");
 if (noteEl) {
-const minText = minDays === 0 ? "當日可訂" : (minDays === 1 ? "最快可選明日" : `需提前${minDays}天`);
-noteEl.innerText = `${minText}（可選${rangeLabel}），${disableMondaySetting ? "週一固定公休" : "彈性公休"}`;
+const minText = minDays === 0 ? "當日可訂" : (minDays === 1 ? "最快可選明日" : (minDays === 2 ? "最快可選後天" : `需提前${minDays}天`));
+const cutoffText = isPastCutoff ? `已過今日 ${cutoffHour}:00 截單` : `每日 ${cutoffHour}:00 截單`;
+noteEl.innerText = `${cutoffText}・${minText}（${rangeLabel}），${disableMondaySetting ? "週一公休" : "彈性公休"}`;
 }
 flatpickrInstance = flatpickr("#date", {
 locale: {
@@ -623,8 +752,13 @@ months: { shorthand: ["1月", "2月", "3月", "4月", "5月", "6月", "7月", "8
 minDate: formatYMD(minBookingDate),
 maxDate: formatYMD(maxBookingDate),
 dateFormat: "Y-m-d",
-disable: [isDateDisabled]
+disable: [isDateDisabled],
+onChange: function(selectedDates, dateStr) {
+updateDateWeekdayHint(dateStr);
+}
 });
+const currentDateVal = document.getElementById("date")?.value || "";
+updateDateWeekdayHint(currentDateVal);
 }
 // 初始化表頭靜態資訊
 const lineLink = document.getElementById("lineOaLink");
@@ -643,12 +777,38 @@ timeSelect.appendChild(opt);
 });
 // ==================== 3. 動態渲染第 1 頁照片卡片 ====================
 const photoGrid = document.getElementById("photoGrid");
+function applySoldOutToCards() {
+ACTIVE_CONFIG.cakePhotos.forEach((item) => {
+const isSoldOut = !!soldOutCakes[item.id];
+const card = document.getElementById(`card-${item.id}`);
+const cb = document.getElementById(`cb-${item.id}`);
+const overlay = document.getElementById(`soldout-overlay-${item.id}`);
+const cbWrap = document.getElementById(`cb-wrap-${item.id}`);
+if (!card || !cb) return;
+if (isSoldOut) {
+cb.checked = false;
+cb.disabled = true;
+updateCardStyle(item.id);
+card.classList.add("opacity-65", "grayscale-[45%]", "cursor-not-allowed");
+card.classList.remove("cursor-pointer", "hover:border-stone-400", "touch-press");
+if (overlay) overlay.classList.remove("hidden");
+if (cbWrap) cbWrap.classList.add("hidden");
+} else {
+cb.disabled = false;
+card.classList.remove("opacity-65", "grayscale-[45%]", "cursor-not-allowed");
+card.classList.add("cursor-pointer", "hover:border-stone-400", "touch-press");
+if (overlay) overlay.classList.add("hidden");
+if (cbWrap) cbWrap.classList.remove("hidden");
+}
+});
+}
 photoGrid.innerHTML = "";
 ACTIVE_CONFIG.cakePhotos.forEach((item) => {
 const card = document.createElement("div");
 card.id = `card-${item.id}`;
 card.className = "border-2 border-stone-200 rounded-xl overflow-hidden bg-white transition flex flex-col cursor-pointer hover:border-stone-400 touch-press relative shadow-xs";
 card.onclick = function() {
+if (soldOutCakes[item.id]) return;
 const cb = document.getElementById(`cb-${item.id}`);
 cb.checked = !cb.checked;
 updateCardStyle(item.id);
@@ -659,11 +819,14 @@ const badgeHtml = item.badge
 card.innerHTML = `
 <div class="relative aspect-[3/4] w-full bg-stone-100 overflow-hidden">
 <img src="${item.file}" alt="${item.title}" loading="lazy" class="w-full h-full object-cover cake-photo-img" />
-<div class="absolute top-2 left-2 bg-white/95 backdrop-blur px-2 py-1 rounded-lg shadow flex items-center gap-1.5 border border-stone-200">
+<div id="soldout-overlay-${item.id}" class="hidden absolute inset-0 bg-black/45 flex items-center justify-center z-10">
+<span class="bg-rose-600/95 text-white text-xs font-extrabold px-3 py-1.5 rounded-full shadow-md tracking-wider">已售完 / 暫停接單</span>
+</div>
+<div id="cb-wrap-${item.id}" class="absolute top-2 left-2 bg-white/95 backdrop-blur px-2 py-1 rounded-lg shadow flex items-center gap-1.5 border border-stone-200">
 <input type="checkbox" id="cb-${item.id}" name="selectedPhotos" value="${item.title}" class="w-4 h-4 accent-[#62502D] rounded cursor-pointer" onclick="event.stopPropagation(); updateCardStyle('${item.id}');" />
 <label for="cb-${item.id}" class="text-[11px] font-bold text-stone-800 cursor-pointer select-none" onclick="event.stopPropagation()">勾選此款</label>
 </div>
-<div class="absolute bottom-1.5 right-1.5" onclick="event.stopPropagation()">
+<div class="absolute bottom-1.5 right-1.5 z-20" onclick="event.stopPropagation()">
 <button type="button" onclick="openImageModal('${item.file}', '${item.title}')" class="bg-black/65 hover:bg-black text-white text-[10px] px-2 py-1 rounded-md">
 放大
 </button>
@@ -689,6 +852,7 @@ ${badgeHtml ? `<div class="pt-0.5">${badgeHtml}</div>` : ''}
 `;
 photoGrid.appendChild(card);
 });
+applySoldOutToCards();
 function updateCardStyle(id) {
 const cb = document.getElementById(`cb-${id}`);
 const card = document.getElementById(`card-${id}`);
@@ -707,6 +871,7 @@ if (qtyBox) qtyBox.classList.add("hidden");
 if (qtyInput) qtyInput.value = "1";
 if (qtyVal) qtyVal.innerText = "1";
 }
+updateFloatingBar();
 }
 function changeCakeQty(id, delta) {
 const qtyInput = document.getElementById(`qty-${id}`);
@@ -716,6 +881,35 @@ const current = Number(qtyInput.value) || 1;
 const next = Math.max(1, Math.min(10, current + delta));
 qtyInput.value = String(next);
 qtyVal.innerText = String(next);
+updateFloatingBar();
+}
+let currentStepNumber = 1;
+function updateFloatingBar() {
+const bar = document.getElementById("floatingBottomBar");
+const countEl = document.getElementById("floatingCount");
+const totalEl = document.getElementById("floatingTotal");
+const nextBtn = document.getElementById("floatingNextBtn");
+if (!bar) return;
+const overlayVisible = !document.getElementById("successOverlay")?.classList.contains("hidden");
+if (overlayVisible || currentStepNumber === 3) {
+bar.classList.add("hidden");
+return;
+}
+bar.classList.remove("hidden");
+const instances = getSelectedCakeInstances();
+const total = instances.reduce((sum, item) => sum + (Number(item.price) || 0), 0);
+if (countEl) countEl.innerText = String(instances.length);
+if (totalEl) totalEl.innerText = `$${total.toLocaleString("en-US")}`;
+if (nextBtn) {
+nextBtn.innerText = currentStepNumber === 1 ? "下一步：選口味 ➔" : "下一步：加購確認 ➔";
+}
+}
+function handleFloatingNext() {
+if (currentStepNumber === 1) {
+goToStep(2);
+} else if (currentStepNumber === 2) {
+goToStep(3);
+}
 }
 function getCakeQty(id) {
 return Math.max(1, Math.min(10, Number(document.getElementById(`qty-${id}`)?.value) || 1));
@@ -761,14 +955,15 @@ card.className = "p-3.5 bg-stone-50 rounded-xl border border-stone-200 space-y-3
 const cfg = cake.customConfig || {};
 const flavors = cake.flavorOptions || [];
 let html = `
-<div class="flex items-center justify-between pb-2 border-b border-stone-200">
-<div class="flex items-center gap-2">
-<img src="${cake.file}" alt="${cake.displayTitle}" class="w-9 h-9 rounded-lg object-cover border border-stone-300 shadow-2xs" />
-<div>
-<div class="text-xs font-bold text-[#62502D]">${cake.displayTitle}</div>
+<div class="flex items-center justify-between gap-2 pb-2 border-b border-stone-200">
+<div class="flex items-center gap-2 min-w-0">
+<img src="${cake.file}" alt="${cake.displayTitle}" class="w-9 h-9 rounded-lg object-cover border border-stone-300 shadow-2xs shrink-0" />
+<div class="min-w-0">
+<div class="text-xs font-bold text-[#62502D] truncate">${cake.displayTitle}</div>
 <div class="text-[10px] text-stone-500">${cake.spec} · <span class="font-bold text-stone-700">${cake.priceText}</span></div>
 </div>
 </div>
+${cake.instanceIndex > 1 ? `<button type="button" onclick="copyFirstCakeConfig('${cake.id}', '${key}', this)" class="shrink-0 text-[10px] font-bold px-2 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-[#62502D] border border-amber-300 transition active:scale-95">📋 套用第 1 顆</button>` : ''}
 </div>
 `;
 // 1. 蛋糕口味二選一
@@ -908,6 +1103,37 @@ card.innerHTML = html;
 container.appendChild(card);
 });
 }
+function copyFirstCakeConfig(cakeId, targetKey, btnEl) {
+const sourceKey = `${cakeId}_1`;
+const radioPrefixes = [
+"custom_flavor_",
+"custom_ribbon_",
+"custom_colorSelect_",
+"custom_text_",
+"custom_card_",
+"custom_textColor_",
+"custom_bow_"
+];
+radioPrefixes.forEach((prefix) => {
+const checkedSrc = document.querySelector(`input[name="${prefix}${sourceKey}"]:checked`);
+if (checkedSrc) {
+const targetRadios = document.querySelectorAll(`input[name="${prefix}${targetKey}"]`);
+targetRadios.forEach((r) => {
+if (r.value === checkedSrc.value) r.checked = true;
+});
+}
+});
+const srcNote = document.querySelector(`input[name="custom_note_${sourceKey}"]`);
+const dstNote = document.querySelector(`input[name="custom_note_${targetKey}"]`);
+if (srcNote && dstNote) {
+dstNote.value = srcNote.value;
+}
+if (btnEl) {
+const orig = btnEl.innerText;
+btnEl.innerText = "✓ 已套用";
+setTimeout(() => { btnEl.innerText = orig; }, 1600);
+}
+}
 // 渲染第 3 頁加購商品
 const addonsContainer = document.getElementById("addonsContainer");
 ACTIVE_CONFIG.addons.forEach((addon) => {
@@ -974,6 +1200,7 @@ if (stepNumber === 3) {
 renderOrderSummary();
 }
 }
+currentStepNumber = stepNumber;
 document.querySelectorAll(".step-section").forEach(el => el.classList.remove("active"));
 document.getElementById(`step-${stepNumber}`).classList.add("active");
 [1, 2, 3].forEach(n => {
@@ -988,6 +1215,7 @@ ind.className = "py-1.5 px-1 rounded-lg bg-stone-100 text-stone-500 text-[11px] 
 ind.onclick = null;
 }
 });
+updateFloatingBar();
 window.scrollTo({ top: 0, behavior: "smooth" });
 }
 function openImageModal(src, caption) {
@@ -1011,6 +1239,7 @@ if (submitBtn) {
 submitBtn.disabled = false;
 submitBtn.innerHTML = `<span>傳送至 LINE 由專人確認</span>`;
 }
+updateFloatingBar();
 }
 // 加購與數字蠟燭連動
 const candleCheckbox = document.getElementById("candleCheckbox");
@@ -1025,7 +1254,10 @@ renderOrderSummary();
 });
 candleDetail.addEventListener("input", function() {
 if (!candleQtyManual) {
-const matches = this.value.match(/[0-9?？]/g);
+const normalized = this.value
+  .replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xfee0))
+  .replace(/問號/g, "?");
+const matches = normalized.match(/[0-9?？]/g);
 if (matches && matches.length > 0) {
 candleQtyEl.value = String(Math.min(10, matches.length));
 } else {
@@ -1034,6 +1266,56 @@ candleQtyEl.value = "1";
 }
 renderOrderSummary();
 });
+// 熟客聯絡資料自動記憶與回填 (localStorage)
+const lineNameInput = document.getElementById("lineName");
+const nameInput = document.getElementById("name");
+const phoneInput = document.getElementById("phone");
+const savedCustomerBadge = document.getElementById("savedCustomerBadge");
+const clearSavedCustomerBtn = document.getElementById("clearSavedCustomerBtn");
+const contactDefaultHint = document.getElementById("contactDefaultHint");
+function saveCustomerProfile() {
+try {
+const profile = {
+lineName: lineNameInput ? lineNameInput.value.trim() : "",
+name: nameInput ? nameInput.value.trim() : "",
+phone: phoneInput ? phoneInput.value.trim() : ""
+};
+if (profile.lineName || profile.name || profile.phone) {
+localStorage.setItem(STORAGE_KEY_CUSTOMER, JSON.stringify(profile));
+}
+} catch (e) {}
+}
+function loadCustomerProfile() {
+try {
+const raw = localStorage.getItem(STORAGE_KEY_CUSTOMER);
+if (!raw) return;
+const profile = JSON.parse(raw);
+let filled = false;
+if (profile.lineName && lineNameInput) { lineNameInput.value = profile.lineName; filled = true; }
+if (profile.name && nameInput) { nameInput.value = profile.name; filled = true; }
+if (profile.phone && phoneInput) { phoneInput.value = profile.phone; filled = true; }
+if (filled) {
+if (savedCustomerBadge) savedCustomerBadge.classList.remove("hidden");
+if (clearSavedCustomerBtn) clearSavedCustomerBtn.classList.remove("hidden");
+if (contactDefaultHint) contactDefaultHint.classList.add("hidden");
+}
+} catch (e) {}
+}
+[lineNameInput, nameInput, phoneInput].forEach(el => {
+if (el) el.addEventListener("input", saveCustomerProfile);
+});
+if (clearSavedCustomerBtn) {
+clearSavedCustomerBtn.addEventListener("click", function() {
+try { localStorage.removeItem(STORAGE_KEY_CUSTOMER); } catch (e) {}
+if (lineNameInput) lineNameInput.value = "";
+if (nameInput) nameInput.value = "";
+if (phoneInput) phoneInput.value = "";
+if (savedCustomerBadge) savedCustomerBadge.classList.add("hidden");
+if (clearSavedCustomerBtn) clearSavedCustomerBtn.classList.add("hidden");
+if (contactDefaultHint) contactDefaultHint.classList.remove("hidden");
+});
+}
+loadCustomerProfile();
 candleCheckbox.addEventListener("change", function() {
 if (this.checked) {
 candleField.classList.remove("hidden");
@@ -1064,6 +1346,54 @@ renderOrderSummary();
 });
 });
 let lastGeneratedMessage = "";
+let lastOrderCalendarInfo = null;
+// 一鍵加入手機行事曆 (.ics)
+function downloadOrderIcs() {
+if (!lastOrderCalendarInfo || !lastOrderCalendarInfo.dateVal) return;
+const { dateVal, timeVal, pickupAddress, itemsSummary, totalPrice } = lastOrderCalendarInfo;
+const dParts = dateVal.split("-");
+const tParts = (timeVal || "15:00").split(":");
+const y = Number(dParts[0]), m = Number(dParts[1]), d = Number(dParts[2]);
+const hh = Number(tParts[0]) || 15, mm = Number(tParts[1]) || 0;
+const pad2 = (n) => String(n).padStart(2, "0");
+const startDt = new Date(y, m - 1, d, hh, mm, 0);
+const endDt = new Date(startDt.getTime() + 30 * 60 * 1000);
+const fmtLocal = (dt) => `${dt.getFullYear()}${pad2(dt.getMonth() + 1)}${pad2(dt.getDate())}T${pad2(dt.getHours())}${pad2(dt.getMinutes())}00`;
+const fmtUtc = (dt) => `${dt.getUTCFullYear()}${pad2(dt.getUTCMonth() + 1)}${pad2(dt.getUTCDate())}T${pad2(dt.getUTCHours())}${pad2(dt.getUTCMinutes())}${pad2(dt.getUTCSeconds())}Z`;
+const escIcs = (s) => String(s || "").replace(/\\/g, "\\\\").replace(/\n/g, "\\n").replace(/,/g, "\\,").replace(/;/g, "\\;");
+const desc = `品項：${itemsSummary}\n預估金額：$${totalPrice}\n自取門市：${pickupAddress}\n提醒：取貨請出示 LINE 訂單確認截圖！`;
+const icsLines = [
+"BEGIN:VCALENDAR",
+"VERSION:2.0",
+"PRODID:-//Wuyi Cake//Order Reminder//ZH",
+"CALSCALE:GREGORIAN",
+"BEGIN:VEVENT",
+`UID:wuyi-cake-${dateVal}-${Date.now()}@wuyi-studio`,
+`DTSTAMP:${fmtUtc(new Date())}`,
+`DTSTART;TZID=Asia/Taipei:${fmtLocal(startDt)}`,
+`DTEND;TZID=Asia/Taipei:${fmtLocal(endDt)}`,
+"SUMMARY:🎂 Wuyi Cake 蛋糕取貨提醒",
+`LOCATION:${escIcs(pickupAddress)}`,
+`DESCRIPTION:${escIcs(desc)}`,
+"BEGIN:VALARM",
+"TRIGGER:-PT2H",
+"ACTION:DISPLAY",
+"DESCRIPTION:Wuyi Cake 蛋糕取貨提醒（2小時後自取）",
+"END:VALARM",
+"END:VEVENT",
+"END:VCALENDAR"
+];
+const blob = new Blob([icsLines.join("\r\n")], { type: "text/calendar;charset=utf-8" });
+const blobUrl = URL.createObjectURL(blob);
+const a = document.createElement("a");
+a.href = blobUrl;
+a.download = `WuyiCake_取貨提醒_${dateVal}.ics`;
+document.body.appendChild(a);
+a.click();
+document.body.removeChild(a);
+setTimeout(() => URL.revokeObjectURL(blobUrl), 1500);
+}
+document.getElementById("addToCalendarBtn")?.addEventListener("click", downloadOrderIcs);
 // 複製明細（純文字無 Emoji）
 document.getElementById("copyOrderBtn").addEventListener("click", function() {
 if (!lastGeneratedMessage) return;
@@ -1220,11 +1550,12 @@ return { totalPrice, cakeBlocks, cakeItems, priceBreakdownLines, addonsText };
 
 function renderOrderSummary() {
 const data = buildOrderSummaryData();
-const dateVal = document.getElementById("date").value.trim() || "未選擇";
+const dateVal = document.getElementById("date").value.trim();
+const dateDisplay = dateVal ? formatDateWithWeekday(dateVal) : "未選擇";
 const timeVal = document.getElementById("time").value.trim() || "未選擇";
 
 document.getElementById("summaryTotalPrice").innerText = `總計 $${data.totalPrice.toLocaleString("en-US")}`;
-document.getElementById("summaryPickup").innerHTML = `<strong>取貨時間：</strong>${escapeHtml(dateVal)} ${escapeHtml(timeVal)}`;
+document.getElementById("summaryPickup").innerHTML = `<strong>取貨時間：</strong>${escapeHtml(dateDisplay)} ${escapeHtml(timeVal)}`;
 document.getElementById("summaryCakes").innerHTML = data.cakeItems.map(item => `
   <div class="p-2 bg-stone-50 rounded-lg border border-stone-200 space-y-0.5">
     <div class="flex items-center justify-between gap-2 font-bold text-stone-800">
@@ -1283,10 +1614,15 @@ goToStep(1);
 return;
 }
 // 組織各款式的客製項目明細與金額試算
-const { totalPrice, cakeBlocks, priceBreakdownLines, addonsText } = buildOrderSummaryData();
+const summaryData = buildOrderSummaryData();
+const { totalPrice, cakeBlocks, cakeItems, priceBreakdownLines, addonsText } = summaryData;
 const pickupAddress = cleanTextWithoutEmoji(ACTIVE_CONFIG.booking.pickupAddress);
 const cleanLineName = cleanTextWithoutEmoji(lineNameVal);
 const cleanCustName = cleanTextWithoutEmoji(nameVal);
+const dateWithWeekday = formatDateWithWeekday(dateVal);
+
+// 記憶熟客聯絡資料
+saveCustomerProfile();
 
 // 結尾金額試算
 priceBreakdownLines.push(`=${totalPrice}`);
@@ -1294,11 +1630,41 @@ priceBreakdownLines.push(`=${totalPrice}`);
 const message = [
   ...cakeBlocks,
   `加購商品：${addonsText}`,
-  `取貨日期：${dateVal}\n取貨時間：${timeVal}\n自取門市：${pickupAddress}`,
+  `取貨日期：${dateWithWeekday}\n取貨時間：${timeVal}\n自取門市：${pickupAddress}`,
   `訂購人：${cleanCustName}（LINE: ${cleanLineName}）\n聯絡電話：${cleanPhone}`,
   priceBreakdownLines.join("\n")
 ].join("\n\n");
 lastGeneratedMessage = message;
+lastOrderCalendarInfo = {
+  dateVal,
+  timeVal,
+  pickupAddress,
+  itemsSummary: cakeItems.map(i => `${i.title}（${i.specClean}）`).join("、"),
+  totalPrice
+};
+
+// 背景同步寫入 Google 試算表「詢價紀錄」（不阻擋開啟 LINE）
+try {
+  fetch(GAS_CALENDAR_API, {
+    method: "POST",
+    keepalive: true,
+    headers: { "Content-Type": "text/plain;charset=utf-8" },
+    body: JSON.stringify({
+      category: ORDER_LOG_CATEGORY,
+      action: "logOrder",
+      createdAt: new Date().toISOString(),
+      pickupDate: dateWithWeekday,
+      pickupTime: timeVal,
+      customerName: cleanCustName,
+      lineName: cleanLineName,
+      phone: cleanPhone,
+      items: cakeItems,
+      addons: addonsText,
+      totalPrice: totalPrice,
+      rawMessage: message
+    })
+  }).catch(() => {});
+} catch (e) {}
 const encodedId = encodeURIComponent(ACTIVE_CONFIG.lineOaId);
 const encodedMsg = encodeURIComponent(message);
 const lineUrl = `https://line.me/R/oaMessage/${encodedId}/?${encodedMsg}`;
@@ -1311,6 +1677,7 @@ document.getElementById("cakeOrderForm").classList.add("hidden");
 document.getElementById("stepIndicator").classList.add("hidden");
 const overlay = document.getElementById("successOverlay");
 overlay.classList.remove("hidden");
+updateFloatingBar();
 document.getElementById("lineManualBtn").href = lineUrl;
 window.scrollTo({ top: 0, behavior: "smooth" });
 window.location.href = lineUrl;
@@ -1389,10 +1756,15 @@ if (adminStepAuth) adminStepAuth.classList.add("hidden");
 if (adminStepPanel) adminStepPanel.classList.remove("hidden");
 if (settingDisableMonday) settingDisableMonday.checked = disableMondaySetting;
 updateMaxDaysUI(maxDaysAheadSetting);
+const annEnabledEl = document.getElementById("settingAnnouncementEnabled");
+const annTextEl = document.getElementById("settingAnnouncementText");
+if (annEnabledEl) annEnabledEl.checked = !!announcementSetting.enabled;
+if (annTextEl) annTextEl.value = announcementSetting.text || "";
 viewYear = todayObj.getFullYear();
 viewMonth = todayObj.getMonth();
 setBrush('open');
 renderAdminCalendar();
+renderAdminCakeStatusList();
 const cfgInput = document.getElementById("cfgGasApiInput");
 if (cfgInput) cfgInput.value = GAS_CALENDAR_API;
 } else {
@@ -1554,6 +1926,52 @@ alert("已更新 Google Apps Script API 網址！正在重新載入雲端設定.
 loadCalendarFromGAS();
 }
 }
+// 頁頂公告橫幅即時控制（平時隱藏）
+const settingAnnouncementEnabled = document.getElementById("settingAnnouncementEnabled");
+const settingAnnouncementText = document.getElementById("settingAnnouncementText");
+if (settingAnnouncementEnabled) {
+settingAnnouncementEnabled.addEventListener("change", function() {
+announcementSetting.enabled = this.checked;
+renderAnnouncementBanner();
+});
+}
+if (settingAnnouncementText) {
+settingAnnouncementText.addEventListener("input", function() {
+announcementSetting.text = this.value;
+renderAnnouncementBanner();
+});
+}
+// 當週款式售完狀態管理列表
+function renderAdminCakeStatusList() {
+const listEl = document.getElementById("adminCakeStatusList");
+if (!listEl) return;
+listEl.innerHTML = "";
+ACTIVE_CONFIG.cakePhotos.forEach((cake) => {
+const isSoldOut = !!soldOutCakes[cake.id];
+const row = document.createElement("div");
+row.className = "flex items-center justify-between gap-2 bg-white px-2.5 py-1.5 rounded-lg border border-stone-200";
+row.innerHTML = `
+<div class="flex items-center gap-2 min-w-0">
+<img src="${cake.file}" alt="${cake.title}" class="w-7 h-7 rounded object-cover border border-stone-200 shrink-0 ${isSoldOut ? 'grayscale opacity-60' : ''}" />
+<span class="text-[11px] font-semibold truncate ${isSoldOut ? 'line-through text-stone-400' : 'text-stone-800'}">${cake.title}</span>
+</div>
+<button type="button" class="shrink-0 text-[10px] font-bold px-2.5 py-1 rounded-full border transition ${isSoldOut ? 'bg-rose-50 border-rose-300 text-rose-700 hover:bg-rose-100' : 'bg-emerald-50 border-emerald-300 text-emerald-700 hover:bg-emerald-100'}">
+${isSoldOut ? '🔴 已售完' : '🟢 販售中'}
+</button>
+`;
+const toggleBtn = row.querySelector("button");
+toggleBtn.addEventListener("click", () => {
+if (soldOutCakes[cake.id]) {
+delete soldOutCakes[cake.id];
+} else {
+soldOutCakes[cake.id] = true;
+}
+renderAdminCakeStatusList();
+applySoldOutToCards();
+});
+listEl.appendChild(row);
+});
+}
 // 頂圖手動點擊「☁️ 試算表檢查連線」
 async function manualCheckCloudConnection(e) {
 if (e) e.stopPropagation();
@@ -1582,10 +2000,29 @@ localStorage.setItem(STORAGE_KEY_MAX_DAYS, JSON.stringify(maxDaysAheadSetting));
 if (data.calendarDateStatus && typeof data.calendarDateStatus === "object") {
 for (const k in data.calendarDateStatus) calendarDateStatus[k] = normalizeStatus(data.calendarDateStatus[k]);
 }
+if (data.soldOutCakes && typeof data.soldOutCakes === "object") {
+soldOutCakes = {};
+for (const k in data.soldOutCakes) {
+if (data.soldOutCakes[k]) soldOutCakes[k] = true;
+}
+localStorage.setItem(STORAGE_KEY_SOLD_OUT, JSON.stringify(soldOutCakes));
+applySoldOutToCards();
+}
+if (data.announcement && typeof data.announcement === "object") {
+announcementSetting = {
+enabled: !!data.announcement.enabled,
+text: String(data.announcement.text || "")
+};
+localStorage.setItem(STORAGE_KEY_ANNOUNCEMENT, JSON.stringify(announcementSetting));
+renderAnnouncementBanner();
+if (settingAnnouncementEnabled) settingAnnouncementEnabled.checked = announcementSetting.enabled;
+if (settingAnnouncementText) settingAnnouncementText.value = announcementSetting.text;
+}
 localStorage.setItem(STORAGE_KEY_DATE_STATUS, JSON.stringify(calendarDateStatus));
 initFlatpickrCalendar();
 if (!adminStepPanel.classList.contains("hidden")) {
 renderAdminCalendar();
+renderAdminCakeStatusList();
 }
 if (dot) dot.className = "w-2 h-2 rounded-full bg-emerald-400";
 if (text) text.innerText = "☁️ 試算表已連線";
@@ -1635,6 +2072,24 @@ localStorage.setItem(STORAGE_KEY_MAX_DAYS, JSON.stringify(maxDaysAheadSetting));
 if (data.calendarDateStatus && typeof data.calendarDateStatus === "object") {
 for (const k in data.calendarDateStatus) calendarDateStatus[k] = normalizeStatus(data.calendarDateStatus[k]);
 }
+if (data.soldOutCakes && typeof data.soldOutCakes === "object") {
+soldOutCakes = {};
+for (const k in data.soldOutCakes) {
+if (data.soldOutCakes[k]) soldOutCakes[k] = true;
+}
+localStorage.setItem(STORAGE_KEY_SOLD_OUT, JSON.stringify(soldOutCakes));
+applySoldOutToCards();
+}
+if (data.announcement && typeof data.announcement === "object") {
+announcementSetting = {
+enabled: !!data.announcement.enabled,
+text: String(data.announcement.text || "")
+};
+localStorage.setItem(STORAGE_KEY_ANNOUNCEMENT, JSON.stringify(announcementSetting));
+renderAnnouncementBanner();
+if (settingAnnouncementEnabled) settingAnnouncementEnabled.checked = announcementSetting.enabled;
+if (settingAnnouncementText) settingAnnouncementText.value = announcementSetting.text;
+}
 localStorage.setItem(STORAGE_KEY_DATE_STATUS, JSON.stringify(calendarDateStatus));
 if (cloudSyncStatus) {
 cloudSyncStatus.innerHTML = `☁️ Google 試算表已連線 (${CALENDAR_CATEGORY})`;
@@ -1645,6 +2100,7 @@ if (headerText) headerText.innerText = "☁️ 試算表已連線";
 initFlatpickrCalendar();
 if (!adminStepPanel.classList.contains("hidden")) {
 renderAdminCalendar();
+renderAdminCakeStatusList();
 }
 }
 } catch (err) {
@@ -1670,12 +2126,19 @@ category: CALENDAR_CATEGORY,
 updatedAt: new Date().toISOString(),
 disableMonday: disableMondaySetting,
 maxDaysAhead: clampMaxDaysAhead(maxDaysAheadSetting),
+soldOutCakes: soldOutCakes,
+announcement: {
+enabled: !!announcementSetting.enabled,
+text: (announcementSetting.text || "").trim()
+},
 calendarDateStatus: cleanStatus
 };
 try {
 localStorage.setItem(STORAGE_KEY_DATE_STATUS, JSON.stringify(cleanStatus));
 localStorage.setItem(STORAGE_KEY_DISABLE_MONDAY, JSON.stringify(disableMondaySetting));
 localStorage.setItem(STORAGE_KEY_MAX_DAYS, JSON.stringify(clampMaxDaysAhead(maxDaysAheadSetting)));
+localStorage.setItem(STORAGE_KEY_SOLD_OUT, JSON.stringify(soldOutCakes));
+localStorage.setItem(STORAGE_KEY_ANNOUNCEMENT, JSON.stringify(payload.announcement));
 await fetch(GAS_CALENDAR_API, {
 method: "POST",
 headers: { "Content-Type": "text/plain;charset=utf-8" },
@@ -1694,7 +2157,9 @@ btn.innerHTML = origHtml;
 }
 });
 }
-// 啟動日曆與雲端同步
+// 啟動日曆、公告、底部浮動條與雲端同步
+renderAnnouncementBanner();
+updateFloatingBar();
 initFlatpickrCalendar();
 loadCalendarFromGAS();
 </script>
