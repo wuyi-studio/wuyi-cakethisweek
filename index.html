@@ -14,7 +14,7 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
 <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
 <!-- 載入每週設定檔（加上版本號破除快取） -->
-<script src="./config.js?v=20261219_v2"></script>
+<script src="./config.js?v=20261224_v1"></script>
 <style>
 /* 設定正體中文（繁體中文）與英文字體優先順序 */
 body {
@@ -573,18 +573,18 @@ textChoices: ["Happy Birthday", "Happy Anniversary"]
 ],
 addons: ["2人餐具 $15", "5人餐具 $30", "10人餐具 $50", "保冰袋/劑 $100"]
 };
-// 智慧設定合併：防禦瀏覽器快取舊版 config.js
+// 智慧設定合併：優先採用 config.js（僅當 config.js 缺漏欄位時以 DEFAULT_CONFIG 補齊）
 let ACTIVE_CONFIG = DEFAULT_CONFIG;
-if (typeof CONFIG !== 'undefined' && CONFIG && Array.isArray(CONFIG.cakePhotos) && CONFIG.cakePhotos.length === 6 && CONFIG.cakePhotos[0].title.includes("復古裱花蛋糕")) {
-ACTIVE_CONFIG = CONFIG;
-} else if (typeof CONFIG !== 'undefined' && CONFIG) {
-// 若載入的是舊版快取 config.js，強制使用 DEFAULT_CONFIG 的 cakePhotos，保留其他相容欄位
-ACTIVE_CONFIG = Object.assign({}, DEFAULT_CONFIG, CONFIG);
-ACTIVE_CONFIG.cakePhotos = DEFAULT_CONFIG.cakePhotos;
+if (typeof CONFIG !== 'undefined' && CONFIG && typeof CONFIG === 'object') {
+const hasValidCakes = Array.isArray(CONFIG.cakePhotos) && CONFIG.cakePhotos.length > 0 && CONFIG.cakePhotos.every(c => c && c.id && c.title && c.price !== undefined);
+ACTIVE_CONFIG = Object.assign({}, DEFAULT_CONFIG, CONFIG, {
+booking: Object.assign({}, DEFAULT_CONFIG.booking, CONFIG.booking || {}),
+cakePhotos: hasValidCakes ? CONFIG.cakePhotos : DEFAULT_CONFIG.cakePhotos,
+addons: Array.isArray(CONFIG.addons) ? CONFIG.addons : DEFAULT_CONFIG.addons
+});
 }
-// 官方 LINE ID 一律鎖定最新值。Object.assign 會把快取 config.js 的舊 ID 蓋過來，
-// 符合「復古裱花蛋糕」條件的整包 CONFIG 也會原樣帶入舊 ID，所以兩條路徑都要覆寫。
-ACTIVE_CONFIG.lineOaId = "@wuyi.tn";
+// 官方 LINE ID 一律鎖定最新值（避免舊快取蓋回舊帳號）
+ACTIVE_CONFIG.lineOaId = (typeof CONFIG !== 'undefined' && CONFIG && CONFIG.lineOaId) ? CONFIG.lineOaId : "@wuyi.tn";
 // ==================== 2. 日期與 Google 試算表 (GAS) 核心常數 ====================
 const CALENDAR_CATEGORY = "cakethisweek_calander";
 const ORDER_LOG_CATEGORY = "cakethisweek_orders";
@@ -743,21 +743,29 @@ const minText = minDays === 0 ? "當日可訂" : (minDays === 1 ? "最快可選�
 const cutoffText = isPastCutoff ? `已過今日 ${cutoffHour}:00 截單` : `每日 ${cutoffHour}:00 截單`;
 noteEl.innerText = `${cutoffText}・${minText}（${rangeLabel}），${disableMondaySetting ? "週一公休" : "彈性公休"}`;
 }
+const minDateStr = formatYMD(minBookingDate);
+const maxDateStr = formatYMD(maxBookingDate);
 flatpickrInstance = flatpickr("#date", {
 locale: {
 firstDayOfWeek: 0,
 weekdays: { shorthand: ["日", "一", "二", "三", "四", "五", "六"], longhand: ["週日", "週一", "週二", "週三", "週四", "週五", "週六"] },
 months: { shorthand: ["1月", "2月", "3月", "4月", "5月", "6月", "7月", "8月", "9月", "10月", "11月", "12月"], longhand: ["一月", "二月", "三月", "四月", "五月", "六月", "七月", "八月", "九月", "十月", "十一月", "十二月"] }
 },
-minDate: formatYMD(minBookingDate),
-maxDate: formatYMD(maxBookingDate),
+minDate: minDateStr,
+maxDate: maxDateStr,
 dateFormat: "Y-m-d",
 disable: [isDateDisabled],
 onChange: function(selectedDates, dateStr) {
 updateDateWeekdayHint(dateStr);
 }
 });
-const currentDateVal = document.getElementById("date")?.value || "";
+const dateInputEl = document.getElementById("date");
+let currentDateVal = dateInputEl ? dateInputEl.value.trim() : "";
+if (currentDateVal && (currentDateVal < minDateStr || currentDateVal > maxDateStr || getDateStatus(currentDateVal) === 'closed')) {
+flatpickrInstance.clear();
+if (dateInputEl) dateInputEl.value = "";
+currentDateVal = "";
+}
 updateDateWeekdayHint(currentDateVal);
 }
 // 初始化表頭靜態資訊
@@ -1760,8 +1768,9 @@ const annEnabledEl = document.getElementById("settingAnnouncementEnabled");
 const annTextEl = document.getElementById("settingAnnouncementText");
 if (annEnabledEl) annEnabledEl.checked = !!announcementSetting.enabled;
 if (annTextEl) annTextEl.value = announcementSetting.text || "";
-viewYear = todayObj.getFullYear();
-viewMonth = todayObj.getMonth();
+const freshToday = new Date();
+viewYear = freshToday.getFullYear();
+viewMonth = freshToday.getMonth();
 setBrush('open');
 renderAdminCalendar();
 renderAdminCakeStatusList();
@@ -2120,7 +2129,15 @@ const origHtml = btn.innerHTML;
 btn.disabled = true;
 btn.innerHTML = '<span>☁️ 雲端同步儲存中...</span>';
 const cleanStatus = {};
-for (const k in calendarDateStatus) cleanStatus[k] = normalizeStatus(calendarDateStatus[k]);
+const pruneBefore = new Date();
+pruneBefore.setHours(0, 0, 0, 0);
+pruneBefore.setDate(pruneBefore.getDate() - 60);
+const pruneBeforeStr = formatYMD(pruneBefore);
+for (const k in calendarDateStatus) {
+if (/^\d{4}-\d{2}-\d{2}$/.test(k) && k < pruneBeforeStr) continue;
+cleanStatus[k] = normalizeStatus(calendarDateStatus[k]);
+}
+calendarDateStatus = cleanStatus;
 const payload = {
 category: CALENDAR_CATEGORY,
 updatedAt: new Date().toISOString(),
